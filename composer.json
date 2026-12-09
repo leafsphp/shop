@@ -1,17 +1,28 @@
 {
     "name": "leafs/shop",
     "description": "Shoply: an ecommerce admin and API that installs into a Leaf MVC app",
-    "version": "0.1.0",
     "type": "library",
     "license": "MIT",
     "require": {
         "php": "^8.2",
-        "leafs/mvc-core": "^5.0",
+        "leafs/mvc-core": "^5.5",
         "leafs/schema": "^5.0"
     },
     "autoload": {
         "psr-4": {
             "Leaf\\Shop\\": "src/"
         }
-    }
+    },
+    "suggest": {
+        "leafs/billing": "Needed to take payments, with leafs/stripe or leafs/paystack"
+    },
+    "keywords": [
+        "leaf",
+        "leafphp",
+        "ecommerce",
+        "shop",
+        "store",
+        "admin"
+    ],
+    "homepage": "https://shoply.leafphp.dev"
 }
