@@ -51,6 +51,10 @@ The admin is then live at `/shop` in your app. Leaf MVC mounts it for you, so th
 - **Storefront API** at `/shop/storefront`: public endpoints for listing products and placing an order from your own pages.
 - **Tables** prefixed with `shop_`, so they never collide with tables your app already has.
 
+## Based on Selll
+
+Shoply is based on [Selll](https://github.com/selllhq/selll), an online store platform built on Leaf and in development since 2025. Selll's product, order, customer and checkout code was carried over and repackaged here, so any Leaf MVC app can install it as a package.
+
 ## Settings
 
 All optional. Create `config/shop.php` in your app:
