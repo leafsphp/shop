@@ -1,0 +1,23 @@
+columns:
+  customer_id:
+    type: integer
+    nullable: true
+  total:
+    type: decimal
+    default: 0
+  currency: string
+  address:
+    type: string
+    nullable: true
+  notes:
+    type: text
+    nullable: true
+  payment_reference:
+    type: string
+    nullable: true
+  source:
+    type: string
+    default: storefront
+  status:
+    type: string
+    default: pending

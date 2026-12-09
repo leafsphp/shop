@@ -1,0 +1,144 @@
+<?php
+
+namespace Shop\Services;
+
+use Shop\Core;
+use Shop\Events;
+use Shop\Models\Customer;
+use Shop\Models\Order;
+use Shop\Models\Product;
+
+/**
+ * Placing an order. The admin and the storefront both come through here, so
+ * prices, stock and totals are always worked out on the server.
+ */
+class Orders
+{
+    /** Why the last place() call failed */
+    public static array $errors = [];
+
+    /**
+     * @param array $customer name, email, phone, address, city, country
+     * @param array $lines [['product_id' => 1, 'quantity' => 2], ...]
+     * @param array $details address, notes, source, status
+     */
+    public static function place(array $customer, array $lines, array $details = []): ?Order
+    {
+        static::$errors = [];
+
+        if (empty($customer['name'])) {
+            static::$errors['customer'] = 'A customer name is required';
+        }
+
+        if (empty($customer['email']) && empty($customer['phone'])) {
+            static::$errors['contact'] = 'An email or phone number is required';
+        }
+
+        $items = [];
+        $total = 0;
+
+        foreach ($lines as $line) {
+            $quantity = max(1, (int) ($line['quantity'] ?? 1));
+            $product = Product::where('status', 'active')->find($line['product_id'] ?? 0);
+
+            if (!$product) {
+                static::$errors['items'] = 'One of the products is no longer available';
+
+                continue;
+            }
+
+            if (!$product->hasStock($quantity)) {
+                static::$errors['items'] = "Only {$product->stock} of {$product->name} left";
+
+                continue;
+            }
+
+            $items[] = [$product, $quantity];
+            $total += $product->price * $quantity;
+        }
+
+        if (!$items && !isset(static::$errors['items'])) {
+            static::$errors['items'] = 'Add at least one product';
+        }
+
+        if (static::$errors) {
+            return null;
+        }
+
+        $order = (new Order())->getConnection()->transaction(function () use ($customer, $items, $total, $details) {
+            $buyer = static::customer($customer);
+
+            $order = Order::create([
+                'customer_id' => $buyer->id,
+                'total' => $total,
+                'currency' => Core::config('currency'),
+                'address' => $details['address'] ?? ($customer['address'] ?? null),
+                'notes' => $details['notes'] ?? null,
+                'source' => $details['source'] ?? 'storefront',
+                'status' => $details['status'] ?? 'pending',
+            ]);
+
+            foreach ($items as [$product, $quantity]) {
+                $order->items()->create([
+                    'product_id' => $product->id,
+                    'name' => $product->name,
+                    'quantity' => $quantity,
+                    'amount' => $product->price,
+                ]);
+
+                if ($product->track_stock) {
+                    $product->decrement('stock', $quantity);
+                }
+            }
+
+            return $order;
+        });
+
+        Events::fire('order.created', $order);
+
+        return $order;
+    }
+
+    /**
+     * Cancel an order and put its tracked stock back on the shelf
+     */
+    public static function cancel(Order $order): Order
+    {
+        foreach ($order->items()->with('product')->get() as $item) {
+            if ($item->product && $item->product->track_stock) {
+                $item->product->increment('stock', $item->quantity);
+            }
+        }
+
+        $order->update(['status' => 'cancelled']);
+
+        Events::fire('order.cancelled', $order);
+
+        return $order;
+    }
+
+    /**
+     * Reuse the customer with the same email or phone, or add a new one
+     */
+    protected static function customer(array $data): Customer
+    {
+        $fields = array_intersect_key($data, array_flip(['name', 'email', 'phone', 'address', 'city', 'country']));
+        $fields = array_filter($fields, fn ($value) => $value !== null && $value !== '');
+
+        $existing = null;
+
+        if (!empty($fields['email'])) {
+            $existing = Customer::where('email', $fields['email'])->first();
+        } elseif (!empty($fields['phone'])) {
+            $existing = Customer::where('phone', $fields['phone'])->first();
+        }
+
+        if ($existing) {
+            $existing->update($fields);
+
+            return $existing;
+        }
+
+        return Customer::create($fields);
+    }
+}

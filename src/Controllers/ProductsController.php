@@ -1,0 +1,201 @@
+<?php
+
+namespace Shop\Controllers;
+
+use Shop\Events;
+use Shop\Models\Category;
+use Shop\Models\Order;
+use Shop\Models\Product;
+use Shop\Services\Uploads;
+
+class ProductsController extends Controller
+{
+    public function index()
+    {
+        $status = request()->get('status');
+        $search = request()->get('q', false);
+
+        $products = Product::with('categories')
+            ->withSum('orderItems as units_sold', 'quantity')
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($search, fn ($query) => $query->where('name', 'like', "%$search%"))
+            ->latest()
+            ->get();
+
+        return response()->json($products);
+    }
+
+    public function show($id)
+    {
+        $product = Product::with('categories')
+            ->withSum('orderItems as units_sold', 'quantity')
+            ->find($id);
+
+        if (!$product) {
+            return $this->notFound('Product');
+        }
+
+        $orders = Order::with('customer')
+            ->whereHas('items', fn ($query) => $query->where('product_id', $product->id))
+            ->latest()
+            ->limit(10)
+            ->get();
+
+        return response()->json([
+            'product' => $product,
+            'orders' => $orders,
+        ]);
+    }
+
+    public function store()
+    {
+        $data = $this->fields();
+
+        if ($errors = $this->check($data)) {
+            return $this->invalid($errors);
+        }
+
+        $data['images'] = Uploads::images('images');
+
+        $product = Product::create($data);
+        $this->syncCategories($product);
+
+        Events::fire('product.created', $product);
+
+        return response()->json($product->load('categories'), 201);
+    }
+
+    public function update($id)
+    {
+        $product = Product::find($id);
+
+        if (!$product) {
+            return $this->notFound('Product');
+        }
+
+        $data = $this->fields();
+
+        if ($errors = $this->check($data)) {
+            return $this->invalid($errors);
+        }
+
+        // the form sends back the images it kept, then any new ones
+        $kept = array_values(array_intersect(
+            $product->images ?? [],
+            $this->listing(request()->get('existing_images', false))
+        ));
+
+        $data['images'] = array_merge($kept, Uploads::images('images'));
+
+        $product->update($data);
+        $this->syncCategories($product);
+
+        Events::fire('product.updated', $product);
+
+        return response()->json($product->load('categories'));
+    }
+
+    /**
+     * A product that has been sold stays on old orders, so it is archived.
+     * One that never sold is removed for good.
+     */
+    public function destroy($id)
+    {
+        $product = Product::find($id);
+
+        if (!$product) {
+            return $this->notFound('Product');
+        }
+
+        if ($product->orderItems()->exists()) {
+            $product->update(['status' => 'archived']);
+
+            return response()->json(['archived' => true, 'product' => $product]);
+        }
+
+        $product->categories()->detach();
+        $product->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
+    public function unarchive($id)
+    {
+        $product = Product::find($id);
+
+        if (!$product) {
+            return $this->notFound('Product');
+        }
+
+        $product->update(['status' => 'active']);
+
+        return response()->json($product);
+    }
+
+    public function categories()
+    {
+        return response()->json(Category::withCount('products')->orderBy('title')->get());
+    }
+
+    protected function fields(): array
+    {
+        $input = request()->get([
+            'name',
+            'description',
+            'price',
+            'track_stock',
+            'stock',
+            'physical',
+            'is_featured',
+        ], false);
+
+        return [
+            'name' => trim((string) ($input['name'] ?? '')),
+            'description' => $input['description'] ?? null,
+            'price' => $input['price'] ?? null,
+            'track_stock' => $this->flag($input['track_stock'] ?? null),
+            'stock' => max(0, (int) ($input['stock'] ?? 0)),
+            'physical' => $this->flag($input['physical'] ?? null, true),
+            'is_featured' => $this->flag($input['is_featured'] ?? null),
+        ];
+    }
+
+    protected function check(array $data): array
+    {
+        $errors = [];
+
+        if ($data['name'] === '') {
+            $errors['name'] = 'Give the product a name';
+        }
+
+        if (!is_numeric($data['price']) || $data['price'] < 0) {
+            $errors['price'] = 'Enter a price of zero or more';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Categories arrive as a list of titles. New titles become categories.
+     */
+    protected function syncCategories(Product $product): void
+    {
+        $sent = request()->get('categories', false);
+
+        if ($sent === null) {
+            return;
+        }
+
+        $ids = [];
+
+        foreach ($this->listing($sent) as $title) {
+            $title = trim((string) $title);
+
+            if ($title !== '') {
+                $ids[] = Category::firstOrCreate(['title' => $title])->id;
+            }
+        }
+
+        $product->categories()->sync($ids);
+    }
+}

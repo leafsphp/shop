@@ -1,0 +1,14 @@
+columns:
+  order_id: integer
+  message:
+    type: text
+    nullable: true
+  tracking_id:
+    type: string
+    nullable: true
+  carrier:
+    type: string
+    nullable: true
+  estimated_delivery_date:
+    type: timestamp
+    nullable: true

@@ -1,0 +1,137 @@
+<?php
+
+namespace Shop\Controllers;
+
+use Shop\Events;
+use Shop\Models\Order;
+use Shop\Services\Orders;
+
+class OrdersController extends Controller
+{
+    public function index()
+    {
+        $status = request()->get('status');
+
+        $orders = Order::with('customer')
+            ->withCount('items')
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->latest()
+            ->get();
+
+        return response()->json($orders);
+    }
+
+    public function show($id)
+    {
+        $order = $this->find($id);
+
+        return $order ? response()->json($order) : $this->notFound('Order');
+    }
+
+    /**
+     * An order taken by hand: over the phone, in person, in a chat
+     */
+    public function store()
+    {
+        $order = Orders::place(
+            (array) request()->get('customer', false),
+            $this->listing(request()->get('items', false)),
+            [
+                'address' => request()->get('address', false),
+                'notes' => request()->get('notes', false),
+                'source' => 'admin',
+            ]
+        );
+
+        if (!$order) {
+            return $this->invalid(Orders::$errors);
+        }
+
+        return response()->json($this->find($order->id), 201);
+    }
+
+    public function paid($id)
+    {
+        $order = $this->find($id);
+
+        if (!$order) {
+            return $this->notFound('Order');
+        }
+
+        if ($order->status !== 'pending') {
+            return $this->invalid(['status' => 'Only a pending order can be marked as paid']);
+        }
+
+        $order->update([
+            'status' => 'paid',
+            'payment_reference' => request()->get('reference', false) ?: $order->payment_reference,
+        ]);
+
+        Events::fire('order.paid', $order);
+
+        return response()->json($order);
+    }
+
+    public function shipping($id)
+    {
+        $order = $this->find($id);
+
+        if (!$order) {
+            return $this->notFound('Order');
+        }
+
+        $date = request()->get('estimated_delivery_date', false);
+
+        $update = $order->shippingUpdates()->create([
+            'message' => request()->get('message', false),
+            'tracking_id' => request()->get('tracking_id', false),
+            'carrier' => request()->get('carrier', false),
+            'estimated_delivery_date' => $date ? tick($date)->format('YYYY-MM-DD HH:mm:ss') : null,
+        ]);
+
+        Events::fire('order.shipped', $order, $update);
+
+        return response()->json($this->find($id), 201);
+    }
+
+    public function complete($id)
+    {
+        $order = $this->find($id);
+
+        if (!$order) {
+            return $this->notFound('Order');
+        }
+
+        if (in_array($order->status, ['cancelled', 'failed'])) {
+            return $this->invalid(['status' => "A {$order->status} order cannot be completed"]);
+        }
+
+        $order->update(['status' => 'completed']);
+
+        Events::fire('order.completed', $order);
+
+        return response()->json($order);
+    }
+
+    public function cancel($id)
+    {
+        $order = $this->find($id);
+
+        if (!$order) {
+            return $this->notFound('Order');
+        }
+
+        if (in_array($order->status, ['completed', 'cancelled'])) {
+            return $this->invalid(['status' => "This order is already {$order->status}"]);
+        }
+
+        Orders::cancel($order);
+
+        return response()->json($this->find($id));
+    }
+
+    protected function find($id): ?Order
+    {
+        return Order::with(['customer', 'items.product', 'shippingUpdates'])->find($id);
+    }
+}

@@ -1,0 +1,29 @@
+columns:
+  name: string
+  description:
+    type: text
+    nullable: true
+  price:
+    type: decimal
+    default: 0
+  track_stock:
+    type: boolean
+    default: false
+  stock:
+    type: integer
+    default: 0
+  images:
+    type: json
+    nullable: true
+  variants:
+    type: json
+    nullable: true
+  physical:
+    type: boolean
+    default: true
+  is_featured:
+    type: boolean
+    default: false
+  status:
+    type: string
+    default: active

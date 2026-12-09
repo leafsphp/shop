@@ -1,0 +1,4 @@
+timestamps: false
+columns:
+  category_id: integer
+  product_id: integer
