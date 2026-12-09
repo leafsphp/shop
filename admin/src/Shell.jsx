@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, Home, Menu, Package, Search, ShoppingBag, Users, X } from 'lucide-react';
+import { ExternalLink, Home, Menu, Package, PanelLeft, Search, ShoppingBag, Users, X } from 'lucide-react';
 import { api } from './api';
 import { Link, navigate, usePath } from './router';
 import { useStore } from './store';
@@ -133,20 +133,71 @@ export default function Shell({ children }) {
     const path = usePath();
     const { meta } = useStore();
     const [open, setOpen] = useState(false);
+    const [mini, setMini] = useState(() => localStorage.getItem('shop.sidebar') === 'mini');
 
     const active = (to) => (to === '/' ? path === '/' : path.startsWith(to));
 
-    const brand = (
-        <span className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-flame to-ember text-xs font-bold text-white">
-                {initials(meta?.name)}
-            </span>
-            <span className="truncate font-semibold text-white">{meta?.name}</span>
+    const resize = (next) => {
+        setMini(next);
+        localStorage.setItem('shop.sidebar', next ? 'mini' : 'full');
+    };
+
+    // searching from the narrow sidebar opens it first, then puts the cursor in the box
+    const search = () => {
+        resize(false);
+        setTimeout(() => document.querySelector('nav[aria-label="Admin"] input[type="search"]')?.focus(), 50);
+    };
+
+    useEffect(() => {
+        const shortcut = (event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && mini) {
+                event.preventDefault();
+                search();
+            }
+        };
+
+        window.addEventListener('keydown', shortcut);
+
+        return () => window.removeEventListener('keydown', shortcut);
+    }, [mini]);
+
+    const tile = (
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-flame to-ember text-xs font-bold text-white">
+            {initials(meta?.name)}
         </span>
     );
 
+    const brand = (
+        <span className="flex min-w-0 items-center gap-2.5">
+            {tile}
+            <span className="truncate text-sm font-semibold text-white">{meta?.name}</span>
+        </span>
+    );
+
+    const toggle = (
+        <button
+            type="button"
+            aria-label={mini ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!mini}
+            title={mini ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => resize(!mini)}
+            className="hidden size-8 shrink-0 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white md:flex"
+        >
+            <PanelLeft size={17} />
+        </button>
+    );
+
+    const item = (isActive) =>
+        cx(
+            'flex h-9 items-center gap-3 rounded-xl text-sm font-medium',
+            mini ? 'md:w-9 md:justify-center md:px-0 px-3' : 'px-3',
+            isActive ? 'bg-rail text-white ring-1 ring-white/10' : 'text-white/70 hover:bg-white/5 hover:text-white',
+        );
+
+    const label = mini ? 'md:hidden' : '';
+
     return (
-        <div className="min-h-screen md:pl-64">
+        <div className={cx('min-h-screen transition-[padding] duration-200', mini ? 'md:pl-[68px]' : 'md:pl-64')}>
             <header className="flex h-14 items-center justify-between px-4 md:hidden">
                 {brand}
                 <button
@@ -162,30 +213,52 @@ export default function Shell({ children }) {
             <nav
                 aria-label="Admin"
                 className={cx(
-                    'fixed inset-y-0 left-0 z-30 w-64 flex-col gap-5 bg-frame p-4 md:flex',
+                    'fixed inset-y-0 left-0 z-30 w-full flex-col gap-4 bg-frame p-4 transition-[width] duration-200 md:flex',
+                    mini ? 'md:w-[68px] md:items-center' : 'md:w-64',
                     open ? 'top-14 flex' : 'hidden',
                 )}
             >
-                <div className="hidden h-9 items-center md:flex">{brand}</div>
+                <div className={cx('hidden h-9 items-center justify-between gap-2 md:flex', mini && 'md:flex-col md:h-auto md:gap-3')}>
+                    {mini ? tile : brand}
+                    {toggle}
+                </div>
 
-                <Finder onPick={() => setOpen(false)} />
+                <div className={mini ? 'md:hidden' : ''}>
+                    <Finder onPick={() => setOpen(false)} />
+                </div>
+
+                {mini && (
+                    <button
+                        type="button"
+                        aria-label="Search the store"
+                        title="Search (⌘K)"
+                        onClick={search}
+                        className="hidden size-9 items-center justify-center rounded-xl text-white/70 ring-1 ring-white/10 hover:bg-white/5 hover:text-white md:flex"
+                    >
+                        <Search size={17} />
+                    </button>
+                )}
 
                 <ul className="space-y-1">
-                    {links.map(({ to, label, icon: Icon, count }) => (
-                        <li key={to}>
+                    {links.map(({ to, label: text, icon: Icon, count }) => (
+                        <li key={to} className="relative">
                             <Link
                                 to={to}
                                 onClick={() => setOpen(false)}
                                 aria-current={active(to) ? 'page' : undefined}
-                                className={cx(
-                                    'flex h-9 items-center gap-3 rounded-xl px-3 font-medium',
-                                    active(to) ? 'bg-rail text-white ring-1 ring-white/10' : 'text-white/70 hover:bg-white/5 hover:text-white',
-                                )}
+                                aria-label={text}
+                                title={mini ? text : undefined}
+                                className={item(active(to))}
                             >
-                                <Icon size={17} className={active(to) ? 'text-flame' : ''} />
-                                {label}
+                                <Icon size={17} className={cx('shrink-0', active(to) && 'text-flame')} />
+                                <span className={label}>{text}</span>
                                 {count && meta?.stats?.[count] > 0 && (
-                                    <span className="ml-auto rounded-md bg-white/10 px-1.5 text-xs text-white">{meta.stats[count]}</span>
+                                    <>
+                                        <span className={cx('ml-auto rounded-md bg-white/10 px-1.5 text-xs text-white', label)}>
+                                            {meta.stats[count]}
+                                        </span>
+                                        {mini && <span className="absolute right-1 top-1 hidden size-2 rounded-full bg-flame md:block" />}
+                                    </>
                                 )}
                             </Link>
                         </li>
@@ -193,18 +266,15 @@ export default function Shell({ children }) {
                 </ul>
 
                 <div className="mt-auto space-y-1">
-                    <a
-                        href="/"
-                        className="flex h-9 items-center gap-3 rounded-xl px-3 font-medium text-white/70 hover:bg-white/5 hover:text-white"
-                    >
-                        <ExternalLink size={17} />
-                        View site
+                    <a href="/" aria-label="View site" title={mini ? 'View site' : undefined} className={item(false)}>
+                        <ExternalLink size={17} className="shrink-0" />
+                        <span className={label}>View site</span>
                     </a>
-                    <p className="px-3 text-xs text-white/35">v{meta?.version}</p>
+                    <p className={cx('px-3 text-xs text-white/35', label)}>v{meta?.version}</p>
                 </div>
             </nav>
 
-            <main className="min-h-[calc(100vh-3.5rem)] rounded-t-2xl bg-white md:my-2 md:mr-2 md:min-h-[calc(100vh-1rem)] md:rounded-2xl">
+            <main className="min-h-[calc(100vh-3.5rem)] rounded-t-2xl bg-canvas md:my-2 md:mr-2 md:min-h-[calc(100vh-1rem)] md:rounded-2xl">
                 {children}
             </main>
         </div>

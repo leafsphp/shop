@@ -82,7 +82,7 @@ export default function Order({ id }) {
                 )
             }
         >
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 <div className="min-w-0 space-y-5 lg:col-span-2">
                     <Card title="Items" flush>
                         <ul className="mt-2 divide-y px-5">
