@@ -1,10 +1,10 @@
 <?php
 
-namespace Shop\Models;
+namespace Counter\Models;
 
 class Product extends Model
 {
-    protected $table = 'shop_products';
+    protected $table = 'counter_products';
 
     protected $fillable = [
         'name',
@@ -31,7 +31,7 @@ class Product extends Model
 
     public function categories()
     {
-        return $this->belongsToMany(Category::class, 'shop_category_product', 'product_id', 'category_id');
+        return $this->belongsToMany(Category::class, 'counter_category_product', 'product_id', 'category_id');
     }
 
     public function orderItems()

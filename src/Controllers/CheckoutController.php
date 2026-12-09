@@ -1,11 +1,11 @@
 <?php
 
-namespace Shop\Controllers;
+namespace Counter\Controllers;
 
-use Shop\Core;
-use Shop\Models\Order;
-use Shop\Services\Orders;
-use Shop\Services\Payments;
+use Counter\Core;
+use Counter\Models\Order;
+use Counter\Services\Orders;
+use Counter\Services\Payments;
 
 /**
  * Checkout for the storefront: place the order, send the customer to the

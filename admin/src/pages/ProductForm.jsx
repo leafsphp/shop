@@ -261,7 +261,7 @@ export default function ProductForm({ id }) {
                                 aria-label="Add a category"
                                 placeholder="Type and press Enter"
                                 value={categoryDraft}
-                                list="shop-categories"
+                                list="counter-categories"
                                 onChange={(event) => setCategoryDraft(event.target.value)}
                                 onKeyDown={(event) => {
                                     if (event.key === 'Enter') {
@@ -270,7 +270,7 @@ export default function ProductForm({ id }) {
                                     }
                                 }}
                             />
-                            <datalist id="shop-categories">
+                            <datalist id="counter-categories">
                                 {suggestions.map((title) => (
                                     <option key={title} value={title} />
                                 ))}

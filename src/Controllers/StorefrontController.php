@@ -1,9 +1,9 @@
 <?php
 
-namespace Shop\Controllers;
+namespace Counter\Controllers;
 
-use Shop\Models\Product;
-use Shop\Services\Orders;
+use Counter\Models\Product;
+use Counter\Services\Orders;
 
 /**
  * The public side: what the host app's own pages (or any client) call to
@@ -42,7 +42,7 @@ class StorefrontController
      */
     public function status($id)
     {
-        $order = \Shop\Models\Order::with(['items', 'shippingUpdates'])->find($id);
+        $order = \Counter\Models\Order::with(['items', 'shippingUpdates'])->find($id);
         $token = (string) request()->get('token', false);
 
         if (!$order || !$order->token || !hash_equals($order->token, $token)) {

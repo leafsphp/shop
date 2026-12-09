@@ -1,9 +1,9 @@
 <?php
 
-namespace Shop\Models;
+namespace Counter\Models;
 
 /**
- * Base model for every shop table
+ * Base model for every Counter table
  */
 class Model extends \Leaf\Model
 {

@@ -1,5 +1,5 @@
 {
-    "name": "leafs/shop",
+    "name": "leafs/counter",
     "description": "An ecommerce admin and API that installs into a Leaf MVC app",
     "version": "0.1.0",
     "type": "library",
@@ -11,7 +11,7 @@
     },
     "autoload": {
         "psr-4": {
-            "Shop\\": "src/"
+            "Counter\\": "src/"
         }
     }
 }

@@ -1,8 +1,8 @@
 <?php
 
-namespace Shop\Controllers;
+namespace Counter\Controllers;
 
-use Shop\Models\Customer;
+use Counter\Models\Customer;
 
 class CustomersController extends Controller
 {

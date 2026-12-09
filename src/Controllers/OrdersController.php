@@ -1,11 +1,11 @@
 <?php
 
-namespace Shop\Controllers;
+namespace Counter\Controllers;
 
-use Shop\Events;
-use Shop\Models\Order;
-use Shop\Services\Orders;
-use Shop\Services\Payments;
+use Counter\Events;
+use Counter\Models\Order;
+use Counter\Services\Orders;
+use Counter\Services\Payments;
 
 class OrdersController extends Controller
 {

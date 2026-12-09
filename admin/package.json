@@ -1,5 +1,5 @@
 {
-    "name": "shop-admin",
+    "name": "counter-admin",
     "private": true,
     "type": "module",
     "scripts": {

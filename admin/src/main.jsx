@@ -44,7 +44,7 @@ function Screen() {
     );
 }
 
-createRoot(document.getElementById('shop-admin')).render(
+createRoot(document.getElementById('counter-admin')).render(
     <StoreProvider>
         <Shell>
             <Screen />

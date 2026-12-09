@@ -133,13 +133,13 @@ export default function Shell({ children }) {
     const path = usePath();
     const { meta } = useStore();
     const [open, setOpen] = useState(false);
-    const [mini, setMini] = useState(() => localStorage.getItem('shop.sidebar') === 'mini');
+    const [mini, setMini] = useState(() => localStorage.getItem('counter.sidebar') === 'mini');
 
     const active = (to) => (to === '/' ? path === '/' : path.startsWith(to));
 
     const resize = (next) => {
         setMini(next);
-        localStorage.setItem('shop.sidebar', next ? 'mini' : 'full');
+        localStorage.setItem('counter.sidebar', next ? 'mini' : 'full');
     };
 
     // searching from the narrow sidebar opens it first, then puts the cursor in the box

@@ -1,10 +1,10 @@
 <?php
 
-namespace Shop\Models;
+namespace Counter\Models;
 
 class ShippingUpdate extends Model
 {
-    protected $table = 'shop_shipping_updates';
+    protected $table = 'counter_shipping_updates';
 
     protected $fillable = ['order_id', 'message', 'tracking_id', 'carrier', 'estimated_delivery_date'];
 

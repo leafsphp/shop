@@ -1,9 +1,9 @@
 <?php
 
-namespace Shop\Services;
+namespace Counter\Services;
 
-use Shop\Core;
-use Shop\Models\Order;
+use Counter\Core;
+use Counter\Models\Order;
 
 /**
  * Taking money for an order, through whichever provider the host app has
@@ -28,7 +28,7 @@ class Payments
     }
 
     /**
-     * The provider to charge with: `payments.provider` in config/shop.php,
+     * The provider to charge with: `payments.provider` in config/counter.php,
      * or the default from the billing config
      */
     public static function provider(): string
