@@ -6,30 +6,13 @@ import { Avatar, Button, Card, Empty, IconTile, Loading, Page } from '../ui';
 
 function Stat({ label, value, note, icon }) {
     return (
-        <div className="p-5">
-            <div className="flex items-center justify-between gap-3">
-                <p className="font-medium text-subtle">{label}</p>
-                <IconTile icon={icon} size="size-8" />
-            </div>
-            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{value}</p>
-            <p className="mt-1 text-subtle">{note}</p>
-        </div>
-    );
-}
-
-/** One thing that needs doing today, with the button that does it */
-function Todo({ title, name, note, to, action }) {
-    return (
         <Card>
-            <h2 className="font-semibold">{title}</h2>
-            <div className="mt-3 flex items-center gap-3">
-                <Avatar name={name} />
-                <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{name}</span>
-                    <span className="block text-subtle">{note}</span>
-                </span>
-                <Button to={to}>{action}</Button>
+            <div className="flex items-start justify-between">
+                <p className="font-medium">{label}</p>
+                <IconTile icon={icon} />
             </div>
+            <p className="mt-3 text-3xl font-extrabold tracking-tight tabular-nums">{value}</p>
+            <p className="mt-1 text-subtle">{note}</p>
         </Card>
     );
 }
@@ -112,7 +95,7 @@ export default function Home() {
         );
     }
 
-    const { stats, recent_orders: orders, sales, to_process: waiting = [], low_stock: low = [] } = meta;
+    const { stats, recent_orders: orders, sales } = meta;
     const month = sales.reduce((sum, day) => sum + day.total, 0);
 
     return (
@@ -128,38 +111,13 @@ export default function Home() {
                 </>
             }
         >
-            <div className="space-y-4">
-                {(waiting.length > 0 || low.length > 0) && (
-                    <div className="grid gap-4 md:grid-cols-2">
-                        {waiting.length > 0 && (
-                            <Todo
-                                title={`${waiting.length} ${waiting.length === 1 ? 'order' : 'orders'} to process`}
-                                name={waiting[0].customer?.name}
-                                note={`${money(waiting[0].total)} · ${date(waiting[0].created_at)}`}
-                                to={`/orders/${waiting[0].id}`}
-                                action="View order"
-                            />
-                        )}
-                        {low.length > 0 && (
-                            <Todo
-                                title={`${low.length} ${low.length === 1 ? 'product needs' : 'products need'} restocking`}
-                                name={low[0].name}
-                                note={low[0].stock > 0 ? `${low[0].stock} left` : 'Out of stock'}
-                                to={`/products/${low[0].id}`}
-                                action="Restock"
-                            />
-                        )}
-                    </div>
-                )}
-
-                <Card flush>
-                    <div className="grid divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 [&>*:nth-child(n+3)]:max-lg:border-t">
-                        <Stat label="Total sales" value={money(stats.revenue)} note={`${money(month)} in the last 30 days`} icon={Wallet} />
-                        <Stat label="Products sold" value={stats.sold} note={`${stats.orders} orders in all`} icon={ShoppingCart} />
-                        <Stat label="Active products" value={stats.products} note="On your storefront" icon={Package} />
-                        <Stat label="Customers" value={stats.customers} note={`${stats.open_orders} open orders`} icon={Users} />
-                    </div>
-                </Card>
+            <div className="space-y-5">
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <Stat label="Total revenue" value={money(stats.revenue)} note={`${money(month)} in the last 30 days`} icon={Wallet} />
+                    <Stat label="Products sold" value={stats.sold} note={`${stats.orders} orders in all`} icon={ShoppingCart} />
+                    <Stat label="Active products" value={stats.products} note="On your storefront" icon={Package} />
+                    <Stat label="Customers" value={stats.customers} note={`${stats.open_orders} open orders`} icon={Users} />
+                </div>
 
                 {stats.products === 0 && (
                     <Card>
@@ -176,7 +134,7 @@ export default function Home() {
                     </Card>
                 )}
 
-                <div className="grid gap-4 lg:grid-cols-5">
+                <div className="grid gap-5 lg:grid-cols-5">
                     <Card title="Revenue over time" text="Paid and completed orders, last 30 days" className="lg:col-span-3">
                         <SalesChart sales={sales} money={money} />
                     </Card>

@@ -103,7 +103,7 @@ function Finder({ onPick }) {
                         input.current?.blur();
                     }
                 }}
-                className="h-9 w-full rounded-xl bg-white/10 pl-9 pr-10 text-[13px] text-white outline-none ring-1 ring-white/15 placeholder:text-white/50 focus:ring-white/40"
+                className="h-9 w-full rounded-xl bg-white/10 pl-9 pr-10 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/50 focus:ring-white/40"
             />
             <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-sans text-xs text-white/40">⌘K</kbd>
 
@@ -136,33 +136,24 @@ export default function Shell({ children }) {
 
     const active = (to) => (to === '/' ? path === '/' : path.startsWith(to));
 
+    const brand = (
+        <span className="flex min-w-0 items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-flame to-ember text-xs font-bold text-white">
+                {initials(meta?.name)}
+            </span>
+            <span className="truncate font-semibold text-white">{meta?.name}</span>
+        </span>
+    );
+
     return (
-        <div className="min-h-screen pt-14 md:pl-60">
-            <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 bg-frame px-3 text-white md:px-4">
-                <Link to="/" className="flex min-w-0 items-center gap-2.5 md:w-56">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-flame to-ember text-xs font-bold text-white">
-                        {initials(meta?.name)}
-                    </span>
-                    <span className="hidden truncate text-sm font-semibold sm:block">{meta?.name}</span>
-                </Link>
-
-                <div className="mx-auto w-full max-w-xl">
-                    <Finder onPick={() => setOpen(false)} />
-                </div>
-
-                <a
-                    href="/"
-                    className="hidden h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 font-medium text-white/80 hover:bg-white/10 hover:text-white md:flex md:w-56 md:justify-end"
-                >
-                    <ExternalLink size={15} />
-                    View site
-                </a>
-
+        <div className="min-h-screen md:pl-64">
+            <header className="flex h-14 items-center justify-between px-4 md:hidden">
+                {brand}
                 <button
                     type="button"
                     aria-label={open ? 'Close menu' : 'Open menu'}
                     onClick={() => setOpen(!open)}
-                    className="flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-white/10 md:hidden"
+                    className="flex size-9 items-center justify-center rounded-lg text-white hover:bg-white/10"
                 >
                     {open ? <X size={19} /> : <Menu size={19} />}
                 </button>
@@ -171,11 +162,15 @@ export default function Shell({ children }) {
             <nav
                 aria-label="Admin"
                 className={cx(
-                    'fixed bottom-0 left-0 top-14 z-30 w-full flex-col bg-rail p-3 md:flex md:w-60 md:border-r',
-                    open ? 'flex' : 'hidden',
+                    'fixed inset-y-0 left-0 z-30 w-64 flex-col gap-5 bg-frame p-4 md:flex',
+                    open ? 'top-14 flex' : 'hidden',
                 )}
             >
-                <ul className="space-y-0.5">
+                <div className="hidden h-9 items-center md:flex">{brand}</div>
+
+                <Finder onPick={() => setOpen(false)} />
+
+                <ul className="space-y-1">
                     {links.map(({ to, label, icon: Icon, count }) => (
                         <li key={to}>
                             <Link
@@ -183,33 +178,35 @@ export default function Shell({ children }) {
                                 onClick={() => setOpen(false)}
                                 aria-current={active(to) ? 'page' : undefined}
                                 className={cx(
-                                    'flex h-8 items-center gap-2.5 rounded-lg px-2.5 font-semibold',
-                                    active(to) ? 'bg-hover text-ink shadow-pill' : 'text-ink/80 hover:bg-black/5 hover:text-ink',
+                                    'flex h-9 items-center gap-3 rounded-xl px-3 font-medium',
+                                    active(to) ? 'bg-rail text-white ring-1 ring-white/10' : 'text-white/70 hover:bg-white/5 hover:text-white',
                                 )}
                             >
-                                <Icon size={16} className={active(to) ? 'text-[#d97a14]' : ''} />
+                                <Icon size={17} className={active(to) ? 'text-flame' : ''} />
                                 {label}
                                 {count && meta?.stats?.[count] > 0 && (
-                                    <span className="ml-auto rounded-md bg-black/10 px-1.5 text-xs">{meta.stats[count]}</span>
+                                    <span className="ml-auto rounded-md bg-white/10 px-1.5 text-xs text-white">{meta.stats[count]}</span>
                                 )}
                             </Link>
                         </li>
                     ))}
                 </ul>
 
-                <div className="mt-auto space-y-0.5">
+                <div className="mt-auto space-y-1">
                     <a
                         href="/"
-                        className="flex h-8 items-center gap-2.5 rounded-lg px-2.5 font-semibold text-ink/80 hover:bg-black/5 hover:text-ink md:hidden"
+                        className="flex h-9 items-center gap-3 rounded-xl px-3 font-medium text-white/70 hover:bg-white/5 hover:text-white"
                     >
-                        <ExternalLink size={16} />
+                        <ExternalLink size={17} />
                         View site
                     </a>
-                    <p className="px-2.5 text-xs text-subtle">v{meta?.version}</p>
+                    <p className="px-3 text-xs text-white/35">v{meta?.version}</p>
                 </div>
             </nav>
 
-            <main>{children}</main>
+            <main className="min-h-[calc(100vh-3.5rem)] rounded-t-2xl bg-white md:my-2 md:mr-2 md:min-h-[calc(100vh-1rem)] md:rounded-2xl">
+                {children}
+            </main>
         </div>
     );
 }

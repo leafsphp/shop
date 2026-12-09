@@ -50,13 +50,6 @@ class MetaController extends Controller
             ],
             'sales' => $sales,
             'recent_orders' => Order::with('customer')->latest()->limit(5)->get(),
-            'to_process' => Order::with('customer')->where('status', 'paid')->oldest()->limit(3)->get(),
-            'low_stock' => Product::where('status', 'active')
-                ->where('track_stock', true)
-                ->where('stock', '<=', 5)
-                ->orderBy('stock')
-                ->limit(3)
-                ->get(),
         ]);
     }
 }

@@ -28,7 +28,7 @@ export default function Customer({ id }) {
 
     return (
         <Page title={customer.name} text={`${customer.orders.length} ${customer.orders.length === 1 ? 'order' : 'orders'}`} back="/customers" narrow>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
                 <Card title="Orders" className="lg:col-span-2" flush>
                     {customer.orders.length === 0 ? (
                         <p className="p-5 text-subtle">No orders yet.</p>
