@@ -14,7 +14,7 @@ const buttonTones = {
 
 export function Button({ tone = 'secondary', to, href, className, children, ...props }) {
     const classes = cx(
-        'inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition',
+        'inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition',
         buttonTones[tone],
         className,
     );
@@ -44,7 +44,7 @@ export function Button({ tone = 'secondary', to, href, className, children, ...p
 
 export function Card({ title, text, action, className, flush = false, children }) {
     return (
-        <section className={cx('rounded-2xl bg-white shadow-card', className)}>
+        <section className={cx('rounded-xl bg-white shadow-card', className)}>
             {title && (
                 <header className="flex items-start justify-between gap-3 px-5 pt-5">
                     <div>
@@ -59,10 +59,10 @@ export function Card({ title, text, action, className, flush = false, children }
     );
 }
 
-/** A section of a side column: no box, just a rule above it */
+/** A card in a side column */
 export function Aside({ title, children }) {
     return (
-        <section className="border-t py-5 first:border-t-0 first:pt-0">
+        <section className="mb-4 rounded-xl bg-white p-5 shadow-card last:mb-0">
             {title && <h2 className="mb-3 font-semibold">{title}</h2>}
             {children}
         </section>
@@ -81,36 +81,27 @@ export function Page({ title, text, badge, back, actions, narrow = false, childr
     const Icon = section.icon;
 
     return (
-        <div className="px-4 pb-16 sm:px-8">
-            <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 py-3">
-                <div className="flex items-center gap-3 text-subtle">
-                    {back && (
-                        <Link
-                            to={back}
-                            aria-label="Back"
-                            className="flex size-9 items-center justify-center rounded-full bg-white text-ink shadow-pill hover:bg-hover"
-                        >
-                            <ChevronLeft size={18} />
-                        </Link>
-                    )}
-                    <Icon size={17} />
-                    <span className="font-medium text-ink">{section.label}</span>
+        <div className={cx('mx-auto w-full px-4 pb-16 pt-6 sm:px-8', narrow ? 'max-w-5xl' : 'max-w-6xl')}>
+            {back && (
+                <Link to={back} className="mb-3 inline-flex items-center gap-1.5 font-medium text-subtle hover:text-ink">
+                    <ChevronLeft size={15} />
+                    <Icon size={15} />
+                    {section.label}
+                </Link>
+            )}
+
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        {title && <h1 className="text-2xl font-bold tracking-tight">{title}</h1>}
+                        {badge}
+                    </div>
+                    {text && <p className="mt-0.5 text-subtle">{text}</p>}
                 </div>
                 {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
             </div>
 
-            <div className={cx('mx-auto w-full pt-4', narrow ? 'max-w-5xl' : 'max-w-6xl')}>
-                {title && (
-                    <div className="mb-7">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
-                            {badge}
-                        </div>
-                        {text && <p className="mt-1.5 text-base text-subtle">{text}</p>}
-                    </div>
-                )}
-                {children}
-            </div>
+            {children}
         </div>
     );
 }
@@ -148,10 +139,10 @@ export function Field({ label, error, hint, children }) {
 }
 
 const control =
-    'w-full rounded-xl bg-white px-3.5 text-sm shadow-[inset_0_0_0_1px_rgb(0_0_0/0.14),0_1px_1px_rgb(0_0_0/0.04)] outline-none placeholder:text-neutral-400 focus:shadow-[inset_0_0_0_2px_var(--color-ink)]';
+    'w-full rounded-lg bg-white px-3 text-[13px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.14),0_1px_1px_rgb(0_0_0/0.04)] outline-none placeholder:text-neutral-400 focus:shadow-[inset_0_0_0_2px_var(--color-ink)]';
 
 export function Input({ className, ...props }) {
-    return <input className={cx(control, 'h-10', className)} {...props} />;
+    return <input className={cx(control, 'h-9', className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }) {
@@ -160,7 +151,7 @@ export function Textarea({ className, ...props }) {
 
 export function Select({ className, children, ...props }) {
     return (
-        <select className={cx(control, 'h-10', className)} {...props}>
+        <select className={cx(control, 'h-9', className)} {...props}>
             {children}
         </select>
     );

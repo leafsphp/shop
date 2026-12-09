@@ -23,7 +23,8 @@ class AdminController
         }
 
         $base = Core::mount();
-        $version = Core::VERSION;
+        // the build time, so a rebuilt admin is never served from the browser cache
+        $version = Core::VERSION . '.' . (int) @filemtime(Core::path('dist/admin.js'));
         $name = htmlspecialchars(Core::config('name'), ENT_QUOTES, 'UTF-8');
         $csrf = class_exists('\Leaf\Anchor\CSRF')
             ? htmlspecialchars((string) \Leaf\Anchor\CSRF::token(), ENT_QUOTES, 'UTF-8')
