@@ -1,12 +1,12 @@
 <?php
 
-namespace Counter\Services;
+namespace Shop\Services;
 
-use Counter\Core;
-use Counter\Events;
-use Counter\Models\Customer;
-use Counter\Models\Order;
-use Counter\Models\Product;
+use Shop\Core;
+use Shop\Events;
+use Shop\Models\Customer;
+use Shop\Models\Order;
+use Shop\Models\Product;
 
 /**
  * Placing an order. The admin and the storefront both come through here, so

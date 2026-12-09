@@ -1,8 +1,8 @@
 <?php
 
-namespace Counter\Controllers;
+namespace Shop\Controllers;
 
-use Counter\Core;
+use Shop\Core;
 
 /**
  * Base for every admin API controller: nothing runs for a visitor

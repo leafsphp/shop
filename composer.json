@@ -1,6 +1,6 @@
 {
-    "name": "leafs/counter",
-    "description": "An ecommerce admin and API that installs into a Leaf MVC app",
+    "name": "leafs/shop",
+    "description": "Shoply: an ecommerce admin and API that installs into a Leaf MVC app",
     "version": "0.1.0",
     "type": "library",
     "license": "MIT",
@@ -11,7 +11,7 @@
     },
     "autoload": {
         "psr-4": {
-            "Counter\\": "src/"
+            "Shop\\": "src/"
         }
     }
 }

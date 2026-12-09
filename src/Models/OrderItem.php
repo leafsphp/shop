@@ -1,10 +1,10 @@
 <?php
 
-namespace Counter\Models;
+namespace Shop\Models;
 
 class OrderItem extends Model
 {
-    protected $table = 'counter_order_items';
+    protected $table = 'shop_order_items';
 
     protected $fillable = ['order_id', 'product_id', 'name', 'quantity', 'amount'];
 

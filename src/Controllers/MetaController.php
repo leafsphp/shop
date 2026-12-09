@@ -1,11 +1,11 @@
 <?php
 
-namespace Counter\Controllers;
+namespace Shop\Controllers;
 
-use Counter\Core;
-use Counter\Models\Customer;
-use Counter\Models\Order;
-use Counter\Models\Product;
+use Shop\Core;
+use Shop\Models\Customer;
+use Shop\Models\Order;
+use Shop\Models\Product;
 
 class MetaController extends Controller
 {
@@ -36,14 +36,14 @@ class MetaController extends Controller
             'version' => Core::VERSION,
             'name' => Core::config('name'),
             'currency' => Core::config('currency'),
-            'payments' => \Counter\Services\Payments::enabled(),
+            'payments' => \Shop\Services\Payments::enabled(),
             'stats' => [
                 'products' => Product::where('status', 'active')->count(),
                 'orders' => Order::count(),
                 'open_orders' => Order::whereIn('status', ['pending', 'paid'])->count(),
                 'customers' => Customer::count(),
                 'revenue' => (float) Order::whereIn('status', $earning)->sum('total'),
-                'sold' => (int) \Counter\Models\OrderItem::whereHas(
+                'sold' => (int) \Shop\Models\OrderItem::whereHas(
                     'order',
                     fn ($query) => $query->whereIn('status', $earning)
                 )->sum('quantity'),

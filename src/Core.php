@@ -1,6 +1,6 @@
 <?php
 
-namespace Counter;
+namespace Shop;
 
 class Core
 {
@@ -16,7 +16,7 @@ class Core
     {
         app()->group(static::mount(), function () {
             $route = fn (string $handler) => [
-                'namespace' => 'Counter\Controllers',
+                'namespace' => 'Shop\Controllers',
                 'sitemap' => false,
                 'lingo.no_locale_prefix' => true,
                 $handler,
@@ -71,16 +71,16 @@ class Core
     }
 
     /**
-     * Package settings: the defaults, overridden by the host's config/counter.php
+     * Package settings: the defaults, overridden by the host's config/shop.php
      */
     public static function config(?string $key = null)
     {
         if (static::$config === null) {
-            $host = function_exists('MvcConfig') ? (MvcConfig('counter') ?? []) : [];
+            $host = function_exists('MvcConfig') ? (MvcConfig('shop') ?? []) : [];
 
             static::$config = array_merge([
-                'path' => '/counter',
-                'name' => _env('APP_NAME', 'Counter'),
+                'path' => '/shop',
+                'name' => _env('APP_NAME', 'Shoply'),
                 'currency' => 'USD',
                 'guard' => null,
                 'login' => '/auth/login',
@@ -93,7 +93,7 @@ class Core
     }
 
     /**
-     * Where Counter is mounted in the host app
+     * Where the shop is mounted in the host app
      */
     public static function mount(): string
     {
@@ -103,7 +103,7 @@ class Core
     /**
      * May the current visitor use the admin?
      *
-     * The host decides with a `guard` callable in config/counter.php. Without
+     * The host decides with a `guard` callable in config/shop.php. Without
      * one, a signed-in user (leafs/auth) is let in, and an app with no auth
      * at all is only open while it runs in debug mode.
      */
@@ -123,7 +123,7 @@ class Core
     }
 
     /**
-     * Full URL to somewhere under Counter's mount path
+     * Full URL to somewhere under the shop's mount path
      */
     public static function url(string $relative = ''): string
     {

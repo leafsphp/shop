@@ -1,12 +1,12 @@
 <?php
 
-namespace Counter\Models;
+namespace Shop\Models;
 
 class Order extends Model
 {
     public const STATUSES = ['pending', 'paid', 'completed', 'cancelled', 'failed'];
 
-    protected $table = 'counter_orders';
+    protected $table = 'shop_orders';
 
     protected $fillable = [
         'customer_id',

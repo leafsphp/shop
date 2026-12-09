@@ -1,6 +1,6 @@
-const root = document.getElementById('counter-admin');
+const root = document.getElementById('shop-admin');
 
-export const base = root?.dataset.base ?? '/counter';
+export const base = root?.dataset.base ?? '/shop';
 const csrf = root?.dataset.csrf ?? '';
 
 export class ApiError extends Error {

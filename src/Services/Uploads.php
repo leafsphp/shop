@@ -1,8 +1,8 @@
 <?php
 
-namespace Counter\Services;
+namespace Shop\Services;
 
-use Counter\Core;
+use Shop\Core;
 
 /**
  * Product images. They are written into the host app's public folder so the
@@ -28,8 +28,8 @@ class Uploads
         $errors = (array) $files['error'];
 
         $config = Core::config('uploads');
-        $directory = rtrim($config['directory'] ?? (dirname($_SERVER['SCRIPT_FILENAME']) . '/uploads/counter'), '/');
-        $baseUrl = rtrim($config['url'] ?? '/uploads/counter', '/');
+        $directory = rtrim($config['directory'] ?? (dirname($_SERVER['SCRIPT_FILENAME']) . '/uploads/shop'), '/');
+        $baseUrl = rtrim($config['url'] ?? '/uploads/shop', '/');
 
         if (!is_dir($directory)) {
             mkdir($directory, 0755, true);

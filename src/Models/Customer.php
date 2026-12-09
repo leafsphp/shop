@@ -1,10 +1,10 @@
 <?php
 
-namespace Counter\Models;
+namespace Shop\Models;
 
 class Customer extends Model
 {
-    protected $table = 'counter_customers';
+    protected $table = 'shop_customers';
 
     protected $fillable = ['name', 'email', 'phone', 'address', 'city', 'country', 'notes'];
 

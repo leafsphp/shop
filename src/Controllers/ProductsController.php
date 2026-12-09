@@ -1,12 +1,12 @@
 <?php
 
-namespace Counter\Controllers;
+namespace Shop\Controllers;
 
-use Counter\Events;
-use Counter\Models\Category;
-use Counter\Models\Order;
-use Counter\Models\Product;
-use Counter\Services\Uploads;
+use Shop\Events;
+use Shop\Models\Category;
+use Shop\Models\Order;
+use Shop\Models\Product;
+use Shop\Services\Uploads;
 
 class ProductsController extends Controller
 {

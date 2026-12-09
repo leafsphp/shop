@@ -1,8 +1,8 @@
 <?php
 
-namespace Counter\Controllers;
+namespace Shop\Controllers;
 
-use Counter\Core;
+use Shop\Core;
 
 class AdminController
 {
@@ -40,7 +40,7 @@ class AdminController
             <link rel="stylesheet" href="$base/assets/admin.css?v=$version">
         </head>
         <body>
-            <div id="counter-admin" data-base="$base" data-csrf="$csrf"></div>
+            <div id="shop-admin" data-base="$base" data-csrf="$csrf"></div>
             <script type="module" src="$base/assets/admin.js?v=$version"></script>
         </body>
         </html>
