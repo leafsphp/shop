@@ -1,11 +1,11 @@
 <?php
 
-namespace Shop\Controllers;
+namespace Leaf\Shop\Controllers;
 
-use Shop\Core;
-use Shop\Models\Customer;
-use Shop\Models\Order;
-use Shop\Models\Product;
+use Leaf\Shop\Core;
+use Leaf\Shop\Models\Customer;
+use Leaf\Shop\Models\Order;
+use Leaf\Shop\Models\Product;
 
 class MetaController extends Controller
 {
@@ -36,14 +36,14 @@ class MetaController extends Controller
             'version' => Core::VERSION,
             'name' => Core::config('name'),
             'currency' => Core::config('currency'),
-            'payments' => \Shop\Services\Payments::enabled(),
+            'payments' => \Leaf\Shop\Services\Payments::enabled(),
             'stats' => [
                 'products' => Product::where('status', 'active')->count(),
                 'orders' => Order::count(),
                 'open_orders' => Order::whereIn('status', ['pending', 'paid'])->count(),
                 'customers' => Customer::count(),
                 'revenue' => (float) Order::whereIn('status', $earning)->sum('total'),
-                'sold' => (int) \Shop\Models\OrderItem::whereHas(
+                'sold' => (int) \Leaf\Shop\Models\OrderItem::whereHas(
                     'order',
                     fn ($query) => $query->whereIn('status', $earning)
                 )->sum('quantity'),

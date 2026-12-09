@@ -1,13 +1,13 @@
 <?php
 
-namespace Shop;
+namespace Leaf\Shop;
 
 /**
  * A small event hub, so the host app can react to what happens in the shop
  * (send an email when an order ships, text the customer, post to Slack)
  * without the package knowing about any of those services.
  *
- * Shop\Events::on('order.shipped', function ($order, $update) { ... });
+ * Leaf\Shop\Events::on('order.shipped', function ($order, $update) { ... });
  */
 class Events
 {

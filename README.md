@@ -89,11 +89,11 @@ Without billing installed, orders can still be placed and marked as paid by hand
 The package does not send emails or texts itself. It fires events and your app decides what to do:
 
 ```php
-\Shop\Events::on('order.created', function ($order) {
+\Leaf\Shop\Events::on('order.created', function ($order) {
     // notify the store owner
 });
 
-\Shop\Events::on('order.shipped', function ($order, $update) {
+\Leaf\Shop\Events::on('order.shipped', function ($order, $update) {
     // tell the customer
 });
 ```

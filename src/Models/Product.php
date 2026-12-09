@@ -1,6 +1,6 @@
 <?php
 
-namespace Shop\Models;
+namespace Leaf\Shop\Models;
 
 class Product extends Model
 {

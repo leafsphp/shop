@@ -1,9 +1,9 @@
 <?php
 
-namespace Shop\Services;
+namespace Leaf\Shop\Services;
 
-use Shop\Core;
-use Shop\Models\Order;
+use Leaf\Shop\Core;
+use Leaf\Shop\Models\Order;
 
 /**
  * Taking money for an order, through whichever provider the host app has

@@ -1,8 +1,8 @@
 <?php
 
-namespace Shop\Controllers;
+namespace Leaf\Shop\Controllers;
 
-use Shop\Core;
+use Leaf\Shop\Core;
 
 class AdminController
 {

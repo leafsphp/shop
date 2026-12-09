@@ -1,12 +1,12 @@
 <?php
 
-namespace Shop\Controllers;
+namespace Leaf\Shop\Controllers;
 
-use Shop\Events;
-use Shop\Models\Category;
-use Shop\Models\Order;
-use Shop\Models\Product;
-use Shop\Services\Uploads;
+use Leaf\Shop\Events;
+use Leaf\Shop\Models\Category;
+use Leaf\Shop\Models\Order;
+use Leaf\Shop\Models\Product;
+use Leaf\Shop\Services\Uploads;
 
 class ProductsController extends Controller
 {

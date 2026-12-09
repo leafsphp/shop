@@ -1,9 +1,9 @@
 <?php
 
-namespace Shop\Commands;
+namespace Leaf\Shop\Commands;
 
 use Leaf\Sprout\Command;
-use Shop\Core;
+use Leaf\Shop\Core;
 
 class MigrateCommand extends Command
 {

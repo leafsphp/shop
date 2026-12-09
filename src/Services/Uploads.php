@@ -1,8 +1,8 @@
 <?php
 
-namespace Shop\Services;
+namespace Leaf\Shop\Services;
 
-use Shop\Core;
+use Leaf\Shop\Core;
 
 /**
  * Product images. They are written into the host app's public folder so the

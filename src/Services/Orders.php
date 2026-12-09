@@ -1,12 +1,12 @@
 <?php
 
-namespace Shop\Services;
+namespace Leaf\Shop\Services;
 
-use Shop\Core;
-use Shop\Events;
-use Shop\Models\Customer;
-use Shop\Models\Order;
-use Shop\Models\Product;
+use Leaf\Shop\Core;
+use Leaf\Shop\Events;
+use Leaf\Shop\Models\Customer;
+use Leaf\Shop\Models\Order;
+use Leaf\Shop\Models\Product;
 
 /**
  * Placing an order. The admin and the storefront both come through here, so

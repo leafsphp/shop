@@ -1,6 +1,6 @@
 <?php
 
-namespace Shop;
+namespace Leaf\Shop;
 
 class Core
 {
@@ -16,7 +16,7 @@ class Core
     {
         app()->group(static::mount(), function () {
             $route = fn (string $handler) => [
-                'namespace' => 'Shop\Controllers',
+                'namespace' => 'Leaf\Shop\Controllers',
                 'sitemap' => false,
                 'lingo.no_locale_prefix' => true,
                 $handler,

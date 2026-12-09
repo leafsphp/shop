@@ -1,11 +1,11 @@
 <?php
 
-namespace Shop\Controllers;
+namespace Leaf\Shop\Controllers;
 
-use Shop\Events;
-use Shop\Models\Order;
-use Shop\Services\Orders;
-use Shop\Services\Payments;
+use Leaf\Shop\Events;
+use Leaf\Shop\Models\Order;
+use Leaf\Shop\Services\Orders;
+use Leaf\Shop\Services\Payments;
 
 class OrdersController extends Controller
 {

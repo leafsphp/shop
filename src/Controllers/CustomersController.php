@@ -1,8 +1,8 @@
 <?php
 
-namespace Shop\Controllers;
+namespace Leaf\Shop\Controllers;
 
-use Shop\Models\Customer;
+use Leaf\Shop\Models\Customer;
 
 class CustomersController extends Controller
 {

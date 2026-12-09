@@ -1,11 +1,11 @@
 <?php
 
-namespace Shop\Controllers;
+namespace Leaf\Shop\Controllers;
 
-use Shop\Core;
-use Shop\Models\Order;
-use Shop\Services\Orders;
-use Shop\Services\Payments;
+use Leaf\Shop\Core;
+use Leaf\Shop\Models\Order;
+use Leaf\Shop\Services\Orders;
+use Leaf\Shop\Services\Payments;
 
 /**
  * Checkout for the storefront: place the order, send the customer to the
