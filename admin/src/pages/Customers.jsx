@@ -1,14 +1,14 @@
 import { Users } from 'lucide-react';
 import { navigate } from '../router';
 import { useLoad, useStore } from '../store';
-import { Card, Empty, Loading, Page, Table, Td, Th } from '../ui';
+import { Avatar, Card, Empty, Loading, Page, Table, Td, Th } from '../ui';
 
 export default function Customers() {
     const { money } = useStore();
     const { data: customers, loading } = useLoad('/customers');
 
     return (
-        <Page title="Customers">
+        <Page title="Customers" text="Everyone who has ordered from your store.">
             <Card flush>
                 {loading ? (
                     <Loading />
@@ -37,7 +37,12 @@ export default function Customers() {
                                 onKeyDown={(event) => event.key === 'Enter' && navigate(`/customers/${customer.id}`)}
                                 className="cursor-pointer hover:bg-hover focus:bg-hover focus:outline-none"
                             >
-                                <Td className="font-semibold">{customer.name}</Td>
+                                <Td>
+                                    <span className="flex items-center gap-3 font-semibold">
+                                        <Avatar name={customer.name} />
+                                        {customer.name}
+                                    </span>
+                                </Td>
                                 <Td className="text-subtle">{customer.email || customer.phone}</Td>
                                 <Td className="text-right tabular-nums">{customer.orders_count}</Td>
                                 <Td className="text-right tabular-nums">{money(customer.spent)}</Td>

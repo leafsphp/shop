@@ -1,6 +1,6 @@
 import { Link } from '../router';
 import { date, useLoad, useStore } from '../store';
-import { Card, Loading, Page, Status } from '../ui';
+import { Aside, Card, Loading, Page, Status } from '../ui';
 
 export default function Customer({ id }) {
     const { money } = useStore();
@@ -27,16 +27,16 @@ export default function Customer({ id }) {
     const place = [customer.address, customer.city, customer.country].filter(Boolean).join(', ');
 
     return (
-        <Page title={customer.name} back="/customers" narrow>
-            <div className="grid gap-4 lg:grid-cols-3">
+        <Page title={customer.name} text={`${customer.orders.length} ${customer.orders.length === 1 ? 'order' : 'orders'}`} back="/customers" narrow>
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
                 <Card title="Orders" className="lg:col-span-2" flush>
                     {customer.orders.length === 0 ? (
-                        <p className="p-4 text-subtle">No orders yet.</p>
+                        <p className="p-5 text-subtle">No orders yet.</p>
                     ) : (
-                        <ul className="mt-3 divide-y border-t">
+                        <ul className="mt-3 p-2">
                             {customer.orders.map((order) => (
                                 <li key={order.id}>
-                                    <Link to={`/orders/${order.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-hover">
+                                    <Link to={`/orders/${order.id}`} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-wash">
                                         <span className="font-semibold">#{order.id}</span>
                                         <span className="text-subtle">{date(order.created_at)}</span>
                                         <span className="ml-auto">
@@ -50,14 +50,16 @@ export default function Customer({ id }) {
                     )}
                 </Card>
 
-                <Card title="Contact">
-                    <div className="mt-2 space-y-1 text-subtle">
+                <div>
+                    <Aside title="Contact">
+                    <div className="space-y-1 text-subtle">
                         {customer.email && <p>{customer.email}</p>}
                         {customer.phone && <p>{customer.phone}</p>}
                         {place && <p>{place}</p>}
-                        <p className="pt-2 text-xs">Customer since {date(customer.created_at)}</p>
+                        <p className="pt-2 text-[13px]">Customer since {date(customer.created_at)}</p>
                     </div>
-                </Card>
+                    </Aside>
+                </div>
             </div>
         </Page>
     );

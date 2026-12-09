@@ -3,7 +3,7 @@ import { Minus, Plus, X } from 'lucide-react';
 import { api } from '../api';
 import { navigate } from '../router';
 import { useLoad, useStore } from '../store';
-import { Button, Card, Field, Input, Loading, Page, Select, Textarea } from '../ui';
+import { Aside, Button, Card, Field, Input, Loading, Page, Select, Textarea } from '../ui';
 import { Thumb, stockLabel } from './Products';
 
 export default function NewOrder() {
@@ -60,14 +60,15 @@ export default function NewOrder() {
             narrow
             back="/orders"
             title="Create order"
+            text="For a sale made in person, over the phone or in a chat."
             actions={
                 <Button tone="primary" onClick={save} disabled={saving}>
                     {saving ? 'Creating' : 'Create order'}
                 </Button>
             }
         >
-            <div className="grid gap-4 lg:grid-cols-3">
-                <div className="space-y-4 lg:col-span-2">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+                <div className="min-w-0 space-y-5 lg:col-span-2">
                     <Card title="Products">
                         {loading ? (
                             <Loading />
@@ -90,10 +91,10 @@ export default function NewOrder() {
                                     ))}
                                 </Select>
 
-                                {errors.items && <p className="text-xs text-red-700">{errors.items}</p>}
+                                {errors.items && <p className="text-[13px] text-ember">{errors.items}</p>}
 
                                 {lines.length > 0 && (
-                                    <ul className="divide-y rounded-lg border">
+                                    <ul className="divide-y rounded-xl ring-1 ring-black/10">
                                         {lines.map((line) => {
                                             const product = find(line.product_id);
 
@@ -104,7 +105,7 @@ export default function NewOrder() {
                                                         <p className="truncate font-semibold">{product.name}</p>
                                                         <p className="text-subtle">{stockLabel(product)}</p>
                                                     </div>
-                                                    <div className="flex items-center rounded-lg border">
+                                                    <div className="flex items-center overflow-hidden rounded-full shadow-pill">
                                                         <button
                                                             type="button"
                                                             aria-label="One less"
@@ -155,9 +156,9 @@ export default function NewOrder() {
                     </Card>
                 </div>
 
-                <div className="space-y-4">
-                    <Card title="Customer">
-                        <div className="mt-3 space-y-3">
+                <div>
+                    <Aside title="Customer">
+                        <div className="space-y-3">
                             <Field label="Name" error={errors.customer}>
                                 <Input value={customer.name} onChange={setField('name')} />
                             </Field>
@@ -168,13 +169,13 @@ export default function NewOrder() {
                                 <Input type="tel" value={customer.phone} onChange={setField('phone')} />
                             </Field>
                         </div>
-                    </Card>
+                    </Aside>
 
-                    <Card title="Delivery address">
-                        <div className="mt-3">
+                    <Aside title="Delivery address">
+                        <div>
                             <Textarea aria-label="Delivery address" rows={3} value={address} onChange={(event) => setAddress(event.target.value)} />
                         </div>
-                    </Card>
+                    </Aside>
                 </div>
             </div>
         </Page>

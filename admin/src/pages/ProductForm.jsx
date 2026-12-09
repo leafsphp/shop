@@ -3,7 +3,7 @@ import { ImagePlus, X } from 'lucide-react';
 import { api } from '../api';
 import { Link, navigate } from '../router';
 import { date, useLoad, useStore } from '../store';
-import { Button, Card, Checkbox, Field, Input, Loading, Page, Status, Textarea } from '../ui';
+import { Aside, Button, Card, Checkbox, Field, Input, Loading, Page, Status, Textarea } from '../ui';
 
 const blank = {
     name: '',
@@ -135,6 +135,7 @@ export default function ProductForm({ id }) {
             narrow
             back="/products"
             title={product ? product.name : 'Add product'}
+            badge={product && <Status value={product.status} />}
             actions={
                 <>
                     {product?.status === 'archived' && <Button onClick={unarchive}>Unarchive</Button>}
@@ -149,8 +150,8 @@ export default function ProductForm({ id }) {
                 </>
             }
         >
-            <div className="grid gap-4 lg:grid-cols-3">
-                <div className="space-y-4 lg:col-span-2">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+                <div className="min-w-0 space-y-5 lg:col-span-2">
                     <Card>
                         <div className="space-y-4">
                             <Field label="Name" error={errors.name}>
@@ -163,7 +164,7 @@ export default function ProductForm({ id }) {
                     </Card>
 
                     <Card title="Photos">
-                        <div className="mt-1 grid grid-cols-3 gap-3 sm:grid-cols-4">
+                        <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
                             {kept.map((url) => (
                                 <Photo key={url} src={url} onRemove={() => setKept(kept.filter((item) => item !== url))} />
                             ))}
@@ -177,7 +178,7 @@ export default function ProductForm({ id }) {
                             <button
                                 type="button"
                                 onClick={() => picker.current.click()}
-                                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-neutral-400 text-subtle hover:bg-hover"
+                                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-neutral-300 text-subtle hover:bg-wash"
                             >
                                 <ImagePlus size={18} />
                                 <span className="text-xs font-medium">Add photo</span>
@@ -225,10 +226,10 @@ export default function ProductForm({ id }) {
 
                     {product && data.orders.length > 0 && (
                         <Card title="Recent orders" flush>
-                            <ul className="mt-3 divide-y border-t">
+                            <ul className="mt-3 p-2">
                                 {data.orders.map((order) => (
                                     <li key={order.id}>
-                                        <Link to={`/orders/${order.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-hover">
+                                        <Link to={`/orders/${order.id}`} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-wash">
                                             <span className="font-semibold">#{order.id}</span>
                                             <span>{order.customer?.name}</span>
                                             <span className="text-subtle">{date(order.created_at)}</span>
@@ -244,18 +245,18 @@ export default function ProductForm({ id }) {
                     )}
                 </div>
 
-                <div className="space-y-4">
+                <div>
                     {product && (
-                        <Card title="Status">
-                            <div className="mt-3 flex items-center justify-between">
+                        <Aside title="Sales">
+                            <div className="flex items-center justify-between">
                                 <Status value={product.status} />
                                 <span className="text-subtle">{product.units_sold ?? 0} sold</span>
                             </div>
-                        </Card>
+                        </Aside>
                     )}
 
-                    <Card title="Categories">
-                        <div className="mt-3 space-y-3">
+                    <Aside title="Categories">
+                        <div className="space-y-3">
                             <Input
                                 aria-label="Add a category"
                                 placeholder="Type and press Enter"
@@ -277,7 +278,7 @@ export default function ProductForm({ id }) {
                             {categories.length > 0 && (
                                 <ul className="flex flex-wrap gap-1.5">
                                     {categories.map((title) => (
-                                        <li key={title} className="flex items-center gap-1 rounded-md bg-neutral-200/70 py-0.5 pl-2 pr-1 text-xs font-medium">
+                                        <li key={title} className="flex items-center gap-1 rounded-lg bg-wash py-1 pl-2.5 pr-1.5 text-[13px] font-medium ring-1 ring-black/5">
                                             {title}
                                             <button
                                                 type="button"
@@ -292,10 +293,10 @@ export default function ProductForm({ id }) {
                                 </ul>
                             )}
                         </div>
-                    </Card>
+                    </Aside>
 
-                    <Card title="Storefront">
-                        <div className="mt-3">
+                    <Aside title="Storefront">
+                        <div>
                             <Checkbox
                                 label="Featured product"
                                 hint="Marks the product so your storefront can highlight it."
@@ -303,7 +304,7 @@ export default function ProductForm({ id }) {
                                 onChange={set('is_featured')}
                             />
                         </div>
-                    </Card>
+                    </Aside>
                 </div>
             </div>
         </Page>
@@ -312,7 +313,7 @@ export default function ProductForm({ id }) {
 
 function Photo({ src, onRemove }) {
     return (
-        <div className="group relative aspect-square overflow-hidden rounded-lg border">
+        <div className="group relative aspect-square overflow-hidden rounded-xl ring-1 ring-black/10">
             <img src={src} alt="" className="size-full object-cover" />
             <button
                 type="button"

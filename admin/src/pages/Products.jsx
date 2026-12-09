@@ -4,11 +4,11 @@ import { navigate } from '../router';
 import { useLoad, useStore } from '../store';
 import { Button, Card, Empty, Input, Loading, Page, Status, Table, Tabs, Td, Th } from '../ui';
 
-export function Thumb({ src, size = 'size-9' }) {
+export function Thumb({ src, size = 'size-11' }) {
     return src ? (
-        <img src={src} alt="" className={`${size} shrink-0 rounded-lg border object-cover`} />
+        <img src={src} alt="" className={`${size} shrink-0 rounded-xl object-cover ring-1 ring-black/10`} />
     ) : (
-        <div className={`${size} flex shrink-0 items-center justify-center rounded-lg border bg-neutral-50 text-neutral-400`}>
+        <div className={`${size} flex shrink-0 items-center justify-center rounded-xl bg-wash text-neutral-400 ring-1 ring-black/5`}>
             <ImageIcon size={15} />
         </div>
     );
@@ -36,6 +36,7 @@ export default function Products() {
     return (
         <Page
             title="Products"
+            text="Everything your store sells, with stock and sales."
             actions={
                 <Button tone="primary" to="/products/new">
                     Add product
@@ -51,14 +52,14 @@ export default function Products() {
                         title="Add your products"
                         text="Start with a name and a price. Photos, stock and categories can follow."
                         action={
-                            <Button tone="primary" to="/products/new">
+                            <Button tone="accent" to="/products/new">
                                 Add product
                             </Button>
                         }
                     />
                 ) : (
                     <>
-                        <div className="flex flex-wrap items-center justify-between gap-3 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
                             <Tabs
                                 value={status}
                                 onChange={setStatus}
@@ -69,12 +70,12 @@ export default function Products() {
                                 ]}
                             />
                             <div className="relative w-full sm:w-64">
-                                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+                                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
                                 <Input
                                     type="search"
                                     aria-label="Search products"
                                     placeholder="Search products"
-                                    className="pl-8"
+                                    className="pl-10"
                                     value={search}
                                     onChange={(event) => setSearch(event.target.value)}
                                 />
@@ -113,7 +114,7 @@ export default function Products() {
                                         <Td>
                                             <Status value={product.status} />
                                         </Td>
-                                        <Td className={product.track_stock && product.stock < 1 ? 'text-red-700' : 'text-subtle'}>
+                                        <Td className={product.track_stock && product.stock < 1 ? 'text-ember' : 'text-subtle'}>
                                             {stockLabel(product)}
                                         </Td>
                                         <Td className="text-subtle">

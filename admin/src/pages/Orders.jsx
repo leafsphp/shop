@@ -16,6 +16,7 @@ export default function Orders() {
     return (
         <Page
             title="Orders"
+            text="Manage and track your store's orders."
             actions={
                 <Button tone="primary" to="/orders/new">
                     Create order
@@ -31,14 +32,14 @@ export default function Orders() {
                         title="Your orders will show here"
                         text="Orders come in from your storefront. You can also create one by hand for a sale made in person or over the phone."
                         action={
-                            <Button tone="primary" to="/orders/new">
+                            <Button tone="accent" to="/orders/new">
                                 Create order
                             </Button>
                         }
                     />
                 ) : (
                     <>
-                        <div className="p-3">
+                        <div className="p-4">
                             <Tabs
                                 value={status}
                                 onChange={setStatus}
@@ -74,7 +75,7 @@ export default function Orders() {
                                     >
                                         <Td className="font-semibold">#{order.id}</Td>
                                         <Td className="text-subtle">{date(order.created_at, true)}</Td>
-                                        <Td>{order.customer?.name}</Td>
+                                        <Td className="font-medium">{order.customer?.name}</Td>
                                         <Td>
                                             <Status value={order.status} />
                                         </Td>

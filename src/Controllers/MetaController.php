@@ -16,6 +16,22 @@ class MetaController extends Controller
     {
         $earning = ['paid', 'completed'];
 
+        // revenue per day for the last 30 days, with the empty days filled in
+        $since = tick()->subtract(29, 'day')->format('YYYY-MM-DD');
+        $byDay = [];
+
+        foreach (Order::whereIn('status', $earning)->where('created_at', '>=', "$since 00:00:00")->get() as $order) {
+            $day = $order->created_at->format('Y-m-d');
+            $byDay[$day] = ($byDay[$day] ?? 0) + $order->total;
+        }
+
+        $sales = [];
+
+        for ($offset = 29; $offset >= 0; $offset--) {
+            $day = tick()->subtract($offset, 'day')->format('YYYY-MM-DD');
+            $sales[] = ['date' => $day, 'total' => (float) ($byDay[$day] ?? 0)];
+        }
+
         return response()->json([
             'version' => Core::VERSION,
             'name' => Core::config('name'),
@@ -27,7 +43,12 @@ class MetaController extends Controller
                 'open_orders' => Order::whereIn('status', ['pending', 'paid'])->count(),
                 'customers' => Customer::count(),
                 'revenue' => (float) Order::whereIn('status', $earning)->sum('total'),
+                'sold' => (int) \Shop\Models\OrderItem::whereHas(
+                    'order',
+                    fn ($query) => $query->whereIn('status', $earning)
+                )->sum('quantity'),
             ],
+            'sales' => $sales,
             'recent_orders' => Order::with('customer')->latest()->limit(5)->get(),
         ]);
     }
