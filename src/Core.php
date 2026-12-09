@@ -37,6 +37,7 @@ class Core
             app()->post('/api/orders', $route('OrdersController@store'));
             app()->get('/api/orders/{id}', $route('OrdersController@show'));
             app()->post('/api/orders/{id}/paid', $route('OrdersController@paid'));
+            app()->post('/api/orders/{id}/payment-link', $route('OrdersController@paymentLink'));
             app()->post('/api/orders/{id}/shipping', $route('OrdersController@shipping'));
             app()->post('/api/orders/{id}/complete', $route('OrdersController@complete'));
             app()->post('/api/orders/{id}/cancel', $route('OrdersController@cancel'));
@@ -48,6 +49,11 @@ class Core
             app()->get('/storefront/products', $route('StorefrontController@products'));
             app()->get('/storefront/products/{id}', $route('StorefrontController@product'));
             app()->post('/storefront/orders', $route('StorefrontController@order'));
+            app()->get('/storefront/orders/{id}', $route('StorefrontController@status'));
+            app()->post('/storefront/checkout', $route('CheckoutController@start'));
+            app()->get('/storefront/pay/{id}', $route('CheckoutController@pay'));
+            app()->get('/storefront/callback', $route('CheckoutController@callback'));
+            app()->post('/storefront/webhook', $route('CheckoutController@webhook'));
 
             app()->get('/assets/{file}', $route('AdminController@asset'));
             app()->get('/', $route('AdminController@index'));
@@ -79,6 +85,7 @@ class Core
                 'guard' => null,
                 'login' => '/auth/login',
                 'uploads' => [],
+                'payments' => [],
             ], $host);
         }
 
@@ -113,6 +120,16 @@ class Core
         }
 
         return filter_var(_env('APP_DEBUG', false), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * Full URL to somewhere under the shop's mount path
+     */
+    public static function url(string $relative = ''): string
+    {
+        $origin = rtrim(static::config('url') ?? request()->getUrl(), '/');
+
+        return $origin . static::mount() . '/' . ltrim($relative, '/');
     }
 
     public static function path(string $relative = ''): string

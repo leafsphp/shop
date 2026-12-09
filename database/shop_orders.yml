@@ -15,6 +15,15 @@ columns:
   payment_reference:
     type: string
     nullable: true
+  payment_provider:
+    type: string
+    nullable: true
+  token:
+    type: string
+    nullable: true
+  return_url:
+    type: string
+    nullable: true
   source:
     type: string
     default: storefront

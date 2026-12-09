@@ -34,6 +34,21 @@ return [
 
 Without a `guard`, any signed-in user (leafs/auth) can use the admin. In an app with no auth installed, the admin is only open while `APP_DEBUG` is on.
 
+## Taking payments
+
+Payments run through `leafs/billing`, so the package holds no keys of its own. Install billing and a provider, then set the provider's keys in your `.env` as the billing docs describe:
+
+```bash
+composer require leafs/billing leafs/stripe
+```
+
+- `POST /shop/storefront/checkout` places an order and returns a `url` to send the customer to. Pass a `return_url` and the customer lands back on your page with `order`, `token` and `status` in the query string.
+- `GET /shop/storefront/orders/{id}?token=...` lets that page show the order.
+- Point your provider's webhook at `/shop/storefront/webhook` so an order is still marked paid when the customer closes the tab early.
+- In the admin, a pending order has a payment link you can copy and send to the customer.
+
+Without billing installed, orders can still be placed and marked as paid by hand.
+
 ## Reacting to orders
 
 The package does not send emails or texts itself. It fires events and your app decides what to do:
@@ -48,7 +63,7 @@ The package does not send emails or texts itself. It fires events and your app d
 });
 ```
 
-Events: `product.created`, `product.updated`, `order.created`, `order.paid`, `order.shipped`, `order.completed`, `order.cancelled`.
+Events: `product.created`, `product.updated`, `order.created`, `order.paid`, `order.shipped`, `order.completed`, `order.cancelled`, `order.failed`.
 
 ## Working on the admin
 

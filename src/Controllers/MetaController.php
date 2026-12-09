@@ -20,6 +20,7 @@ class MetaController extends Controller
             'version' => Core::VERSION,
             'name' => Core::config('name'),
             'currency' => Core::config('currency'),
+            'payments' => \Shop\Services\Payments::enabled(),
             'stats' => [
                 'products' => Product::where('status', 'active')->count(),
                 'orders' => Order::count(),

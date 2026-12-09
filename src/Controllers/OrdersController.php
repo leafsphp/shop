@@ -5,6 +5,7 @@ namespace Shop\Controllers;
 use Shop\Events;
 use Shop\Models\Order;
 use Shop\Services\Orders;
+use Shop\Services\Payments;
 
 class OrdersController extends Controller
 {
@@ -62,14 +63,30 @@ class OrdersController extends Controller
             return $this->invalid(['status' => 'Only a pending order can be marked as paid']);
         }
 
-        $order->update([
-            'status' => 'paid',
-            'payment_reference' => request()->get('reference', false) ?: $order->payment_reference,
-        ]);
+        return response()->json(Orders::paid($order, request()->get('reference', false)));
+    }
 
-        Events::fire('order.paid', $order);
+    /**
+     * A link the customer can pay a pending order with: for orders taken by
+     * hand, or a checkout that was never finished.
+     */
+    public function paymentLink($id)
+    {
+        $order = $this->find($id);
 
-        return response()->json($order);
+        if (!$order) {
+            return $this->notFound('Order');
+        }
+
+        if ($order->status !== 'pending') {
+            return $this->invalid(['status' => 'Only a pending order can be paid']);
+        }
+
+        if (!Payments::enabled()) {
+            return $this->invalid(['payments' => 'Set up leafs/billing to take payments']);
+        }
+
+        return response()->json(['url' => Payments::link($order)]);
     }
 
     public function shipping($id)

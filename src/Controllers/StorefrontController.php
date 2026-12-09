@@ -36,6 +36,22 @@ class StorefrontController
             : response()->json(['error' => 'Product not found'], 404);
     }
 
+    /**
+     * A customer checking on their own order. The token from checkout is the
+     * key: an order id alone shows nothing.
+     */
+    public function status($id)
+    {
+        $order = \Shop\Models\Order::with(['items', 'shippingUpdates'])->find($id);
+        $token = (string) request()->get('token', false);
+
+        if (!$order || !$order->token || !hash_equals($order->token, $token)) {
+            return response()->json(['error' => 'Order not found'], 404);
+        }
+
+        return response()->json($order);
+    }
+
     public function order()
     {
         $items = request()->get('items', false);
@@ -54,6 +70,6 @@ class StorefrontController
             return response()->json(['errors' => Orders::$errors], 422);
         }
 
-        return response()->json($order->load('items'), 201);
+        return response()->json(['token' => $order->token] + $order->load('items')->toArray(), 201);
     }
 }

@@ -15,9 +15,15 @@ class Order extends Model
         'address',
         'notes',
         'payment_reference',
+        'payment_provider',
+        'token',
+        'return_url',
         'source',
         'status',
     ];
+
+    // the token is what lets a customer see their own order: never list it
+    protected $hidden = ['token', 'return_url'];
 
     protected $casts = [
         'total' => 'float',

@@ -76,6 +76,8 @@ class Orders
                 'notes' => $details['notes'] ?? null,
                 'source' => $details['source'] ?? 'storefront',
                 'status' => $details['status'] ?? 'pending',
+                'token' => bin2hex(random_bytes(16)),
+                'return_url' => $details['return_url'] ?? null,
             ]);
 
             foreach ($items as [$product, $quantity]) {
@@ -100,9 +102,29 @@ class Orders
     }
 
     /**
+     * Record a payment. Safe to call twice: the callback and the webhook
+     * can both report the same payment.
+     */
+    public static function paid(Order $order, ?string $reference = null): Order
+    {
+        if ($order->status !== 'pending') {
+            return $order;
+        }
+
+        $order->update([
+            'status' => 'paid',
+            'payment_reference' => $reference ?: $order->payment_reference,
+        ]);
+
+        Events::fire('order.paid', $order);
+
+        return $order;
+    }
+
+    /**
      * Cancel an order and put its tracked stock back on the shelf
      */
-    public static function cancel(Order $order): Order
+    public static function cancel(Order $order, string $status = 'cancelled'): Order
     {
         foreach ($order->items()->with('product')->get() as $item) {
             if ($item->product && $item->product->track_stock) {
@@ -110,9 +132,9 @@ class Orders
             }
         }
 
-        $order->update(['status' => 'cancelled']);
+        $order->update(['status' => $status]);
 
-        Events::fire('order.cancelled', $order);
+        Events::fire("order.$status", $order);
 
         return $order;
     }
