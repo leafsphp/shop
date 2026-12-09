@@ -73,17 +73,19 @@ class ProductsController extends Controller
             return $this->notFound('Product');
         }
 
-        $data = $this->fields();
+        // only what was sent changes, the rest of the product stays as it is
+        $data = array_intersect_key($this->fields(), (array) request()->body(false));
+        $errors = $this->check($data + ['name' => $product->name, 'price' => $product->price]);
 
-        if ($errors = $this->check($data)) {
+        if ($errors) {
             return $this->invalid($errors);
         }
 
         // the form sends back the images it kept, then any new ones
-        $kept = array_values(array_intersect(
-            $product->images ?? [],
-            $this->listing(request()->get('existing_images', false))
-        ));
+        $existing = request()->get('existing_images', false);
+        $kept = $existing === null
+            ? ($product->images ?? [])
+            : array_values(array_intersect($product->images ?? [], $this->listing($existing)));
 
         $data['images'] = array_merge($kept, Uploads::images('images'));
 

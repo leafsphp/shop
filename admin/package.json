@@ -1,0 +1,20 @@
+{
+    "name": "shop-admin",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite build --watch",
+        "build": "vite build"
+    },
+    "dependencies": {
+        "lucide-react": "^0.477.0",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "^4.0.9",
+        "@vitejs/plugin-react": "^4.3.4",
+        "tailwindcss": "^4.0.9",
+        "vite": "^6.2.0"
+    }
+}

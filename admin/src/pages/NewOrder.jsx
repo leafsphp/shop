@@ -1,0 +1,182 @@
+import { useState } from 'react';
+import { Minus, Plus, X } from 'lucide-react';
+import { api } from '../api';
+import { navigate } from '../router';
+import { useLoad, useStore } from '../store';
+import { Button, Card, Field, Input, Loading, Page, Select, Textarea } from '../ui';
+import { Thumb, stockLabel } from './Products';
+
+export default function NewOrder() {
+    const { money, notify, refresh } = useStore();
+    const { data: products, loading } = useLoad('/products?status=active');
+    const [lines, setLines] = useState([]);
+    const [customer, setCustomer] = useState({ name: '', email: '', phone: '' });
+    const [address, setAddress] = useState('');
+    const [notes, setNotes] = useState('');
+    const [errors, setErrors] = useState({});
+    const [saving, setSaving] = useState(false);
+
+    const find = (id) => products.find((product) => product.id === id);
+    const available = (products ?? []).filter(
+        (product) => !lines.some((line) => line.product_id === product.id) && (!product.track_stock || product.stock > 0),
+    );
+    const total = lines.reduce((sum, line) => sum + find(line.product_id).price * line.quantity, 0);
+
+    const change = (id, by) =>
+        setLines(
+            lines.map((line) => {
+                if (line.product_id !== id) {
+                    return line;
+                }
+
+                const product = find(id);
+                const limit = product.track_stock ? product.stock : Infinity;
+
+                return { ...line, quantity: Math.min(limit, Math.max(1, line.quantity + by)) };
+            }),
+        );
+
+    const setField = (key) => (event) => setCustomer({ ...customer, [key]: event.target.value });
+
+    const save = async () => {
+        setSaving(true);
+        setErrors({});
+
+        try {
+            const order = await api.post('/orders', { customer, items: lines, address, notes });
+
+            notify('Order created');
+            refresh();
+            navigate(`/orders/${order.id}`);
+        } catch (error) {
+            setErrors(error.errors ?? {});
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <Page
+            narrow
+            back="/orders"
+            title="Create order"
+            actions={
+                <Button tone="primary" onClick={save} disabled={saving}>
+                    {saving ? 'Creating' : 'Create order'}
+                </Button>
+            }
+        >
+            <div className="grid gap-4 lg:grid-cols-3">
+                <div className="space-y-4 lg:col-span-2">
+                    <Card title="Products">
+                        {loading ? (
+                            <Loading />
+                        ) : (
+                            <div className="mt-3 space-y-3">
+                                <Select
+                                    aria-label="Add a product"
+                                    value=""
+                                    onChange={(event) =>
+                                        setLines([...lines, { product_id: Number(event.target.value), quantity: 1 }])
+                                    }
+                                >
+                                    <option value="" disabled>
+                                        {available.length ? 'Add a product' : 'No more products to add'}
+                                    </option>
+                                    {available.map((product) => (
+                                        <option key={product.id} value={product.id}>
+                                            {product.name} ({money(product.price)})
+                                        </option>
+                                    ))}
+                                </Select>
+
+                                {errors.items && <p className="text-xs text-red-700">{errors.items}</p>}
+
+                                {lines.length > 0 && (
+                                    <ul className="divide-y rounded-lg border">
+                                        {lines.map((line) => {
+                                            const product = find(line.product_id);
+
+                                            return (
+                                                <li key={line.product_id} className="flex items-center gap-3 p-3">
+                                                    <Thumb src={product.images?.[0]} />
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="truncate font-semibold">{product.name}</p>
+                                                        <p className="text-subtle">{stockLabel(product)}</p>
+                                                    </div>
+                                                    <div className="flex items-center rounded-lg border">
+                                                        <button
+                                                            type="button"
+                                                            aria-label="One less"
+                                                            onClick={() => change(product.id, -1)}
+                                                            className="flex size-7 items-center justify-center hover:bg-hover"
+                                                        >
+                                                            <Minus size={13} />
+                                                        </button>
+                                                        <span className="w-7 text-center tabular-nums">{line.quantity}</span>
+                                                        <button
+                                                            type="button"
+                                                            aria-label="One more"
+                                                            onClick={() => change(product.id, 1)}
+                                                            className="flex size-7 items-center justify-center hover:bg-hover"
+                                                        >
+                                                            <Plus size={13} />
+                                                        </button>
+                                                    </div>
+                                                    <span className="w-24 text-right tabular-nums">
+                                                        {money(product.price * line.quantity)}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Remove ${product.name}`}
+                                                        onClick={() => setLines(lines.filter((item) => item !== line))}
+                                                        className="flex size-7 items-center justify-center rounded-lg text-subtle hover:bg-black/5"
+                                                    >
+                                                        <X size={14} />
+                                                    </button>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
+
+                                <div className="flex justify-between pt-1 font-semibold">
+                                    <span>Total</span>
+                                    <span className="tabular-nums">{money(total)}</span>
+                                </div>
+                            </div>
+                        )}
+                    </Card>
+
+                    <Card title="Notes">
+                        <div className="mt-3">
+                            <Textarea aria-label="Notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
+                        </div>
+                    </Card>
+                </div>
+
+                <div className="space-y-4">
+                    <Card title="Customer">
+                        <div className="mt-3 space-y-3">
+                            <Field label="Name" error={errors.customer}>
+                                <Input value={customer.name} onChange={setField('name')} />
+                            </Field>
+                            <Field label="Email" error={errors.contact}>
+                                <Input type="email" value={customer.email} onChange={setField('email')} />
+                            </Field>
+                            <Field label="Phone">
+                                <Input type="tel" value={customer.phone} onChange={setField('phone')} />
+                            </Field>
+                        </div>
+                    </Card>
+
+                    <Card title="Delivery address">
+                        <div className="mt-3">
+                            <Textarea aria-label="Delivery address" rows={3} value={address} onChange={(event) => setAddress(event.target.value)} />
+                        </div>
+                    </Card>
+                </div>
+            </div>
+        </Page>
+    );
+}

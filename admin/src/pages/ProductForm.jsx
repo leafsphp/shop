@@ -1,0 +1,327 @@
+import { useEffect, useRef, useState } from 'react';
+import { ImagePlus, X } from 'lucide-react';
+import { api } from '../api';
+import { Link, navigate } from '../router';
+import { date, useLoad, useStore } from '../store';
+import { Button, Card, Checkbox, Field, Input, Loading, Page, Status, Textarea } from '../ui';
+
+const blank = {
+    name: '',
+    description: '',
+    price: '',
+    track_stock: false,
+    stock: 0,
+    physical: true,
+    is_featured: false,
+};
+
+export default function ProductForm({ id }) {
+    const { money, notify, refresh } = useStore();
+    const { data, loading } = useLoad(id ? `/products/${id}` : '/categories');
+    const { data: allCategories } = useLoad('/categories');
+
+    const [form, setForm] = useState(blank);
+    const [categories, setCategories] = useState([]);
+    const [categoryDraft, setCategoryDraft] = useState('');
+    const [kept, setKept] = useState([]);
+    const [files, setFiles] = useState([]);
+    const [errors, setErrors] = useState({});
+    const [saving, setSaving] = useState(false);
+    const picker = useRef(null);
+
+    const product = id ? data?.product : null;
+
+    useEffect(() => {
+        if (!product) {
+            return;
+        }
+
+        setForm({
+            name: product.name,
+            description: product.description ?? '',
+            price: product.price,
+            track_stock: product.track_stock,
+            stock: product.stock,
+            physical: product.physical,
+            is_featured: product.is_featured,
+        });
+        setCategories(product.categories.map((category) => category.title));
+        setKept(product.images ?? []);
+        setFiles([]);
+    }, [product]);
+
+    const set = (key) => (event) =>
+        setForm({ ...form, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value });
+
+    const addCategory = (title) => {
+        const clean = title.trim();
+
+        if (clean && !categories.includes(clean)) {
+            setCategories([...categories, clean]);
+        }
+
+        setCategoryDraft('');
+    };
+
+    const save = async () => {
+        setSaving(true);
+        setErrors({});
+
+        const body = new FormData();
+
+        Object.entries(form).forEach(([key, value]) => body.append(key, value));
+        body.append('categories', JSON.stringify(categories));
+        body.append('existing_images', JSON.stringify(kept));
+        files.forEach((file) => body.append('images[]', file));
+
+        try {
+            const saved = await api.post(id ? `/products/${id}` : '/products', body);
+
+            notify(id ? 'Product saved' : 'Product added');
+            refresh();
+
+            if (id) {
+                setKept(saved.images ?? []);
+                setFiles([]);
+            } else {
+                navigate(`/products/${saved.id}`);
+            }
+        } catch (error) {
+            setErrors(error.errors ?? {});
+            notify(error.message, 'error');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const remove = async () => {
+        const result = await api.delete(`/products/${id}`);
+
+        notify(result.archived ? 'Product archived' : 'Product deleted');
+        refresh();
+        navigate('/products');
+    };
+
+    const unarchive = async () => {
+        await api.post(`/products/${id}/unarchive`);
+        notify('Product is active again');
+        navigate('/products');
+    };
+
+    if (id && loading) {
+        return (
+            <Page title="Product" back="/products" narrow>
+                <Card flush>
+                    <Loading />
+                </Card>
+            </Page>
+        );
+    }
+
+    if (id && !product) {
+        return (
+            <Page title="Product not found" back="/products" narrow>
+                <Card>This product no longer exists.</Card>
+            </Page>
+        );
+    }
+
+    const suggestions = (allCategories ?? [])
+        .map((category) => category.title)
+        .filter((title) => !categories.includes(title));
+
+    return (
+        <Page
+            narrow
+            back="/products"
+            title={product ? product.name : 'Add product'}
+            actions={
+                <>
+                    {product?.status === 'archived' && <Button onClick={unarchive}>Unarchive</Button>}
+                    {product?.status === 'active' && (
+                        <Button tone="danger" onClick={remove}>
+                            {product.units_sold > 0 ? 'Archive' : 'Delete'}
+                        </Button>
+                    )}
+                    <Button tone="primary" onClick={save} disabled={saving}>
+                        {saving ? 'Saving' : 'Save'}
+                    </Button>
+                </>
+            }
+        >
+            <div className="grid gap-4 lg:grid-cols-3">
+                <div className="space-y-4 lg:col-span-2">
+                    <Card>
+                        <div className="space-y-4">
+                            <Field label="Name" error={errors.name}>
+                                <Input value={form.name} onChange={set('name')} placeholder="Short sleeve t-shirt" />
+                            </Field>
+                            <Field label="Description">
+                                <Textarea rows={5} value={form.description} onChange={set('description')} />
+                            </Field>
+                        </div>
+                    </Card>
+
+                    <Card title="Photos">
+                        <div className="mt-1 grid grid-cols-3 gap-3 sm:grid-cols-4">
+                            {kept.map((url) => (
+                                <Photo key={url} src={url} onRemove={() => setKept(kept.filter((item) => item !== url))} />
+                            ))}
+                            {files.map((file, index) => (
+                                <Photo
+                                    key={`${file.name}-${index}`}
+                                    src={URL.createObjectURL(file)}
+                                    onRemove={() => setFiles(files.filter((_, at) => at !== index))}
+                                />
+                            ))}
+                            <button
+                                type="button"
+                                onClick={() => picker.current.click()}
+                                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-neutral-400 text-subtle hover:bg-hover"
+                            >
+                                <ImagePlus size={18} />
+                                <span className="text-xs font-medium">Add photo</span>
+                            </button>
+                        </div>
+                        <input
+                            ref={picker}
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            hidden
+                            onChange={(event) => {
+                                setFiles([...files, ...event.target.files]);
+                                event.target.value = '';
+                            }}
+                        />
+                    </Card>
+
+                    <Card title="Pricing">
+                        <div className="mt-3 max-w-xs">
+                            <Field label="Price" error={errors.price}>
+                                <Input type="number" min="0" step="0.01" value={form.price} onChange={set('price')} placeholder="0.00" />
+                            </Field>
+                        </div>
+                    </Card>
+
+                    <Card title="Inventory">
+                        <div className="mt-3 space-y-3">
+                            <Checkbox
+                                label="Track quantity"
+                                hint="Stock goes down with each order and the product stops selling at zero."
+                                checked={form.track_stock}
+                                onChange={set('track_stock')}
+                            />
+                            {form.track_stock && (
+                                <div className="max-w-xs">
+                                    <Field label="In stock">
+                                        <Input type="number" min="0" value={form.stock} onChange={set('stock')} />
+                                    </Field>
+                                </div>
+                            )}
+                            <Checkbox label="This is a physical product" checked={form.physical} onChange={set('physical')} />
+                        </div>
+                    </Card>
+
+                    {product && data.orders.length > 0 && (
+                        <Card title="Recent orders" flush>
+                            <ul className="mt-3 divide-y border-t">
+                                {data.orders.map((order) => (
+                                    <li key={order.id}>
+                                        <Link to={`/orders/${order.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-hover">
+                                            <span className="font-semibold">#{order.id}</span>
+                                            <span>{order.customer?.name}</span>
+                                            <span className="text-subtle">{date(order.created_at)}</span>
+                                            <span className="ml-auto">
+                                                <Status value={order.status} />
+                                            </span>
+                                            <span className="w-24 text-right tabular-nums">{money(order.total)}</span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Card>
+                    )}
+                </div>
+
+                <div className="space-y-4">
+                    {product && (
+                        <Card title="Status">
+                            <div className="mt-3 flex items-center justify-between">
+                                <Status value={product.status} />
+                                <span className="text-subtle">{product.units_sold ?? 0} sold</span>
+                            </div>
+                        </Card>
+                    )}
+
+                    <Card title="Categories">
+                        <div className="mt-3 space-y-3">
+                            <Input
+                                aria-label="Add a category"
+                                placeholder="Type and press Enter"
+                                value={categoryDraft}
+                                list="shop-categories"
+                                onChange={(event) => setCategoryDraft(event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter') {
+                                        event.preventDefault();
+                                        addCategory(categoryDraft);
+                                    }
+                                }}
+                            />
+                            <datalist id="shop-categories">
+                                {suggestions.map((title) => (
+                                    <option key={title} value={title} />
+                                ))}
+                            </datalist>
+                            {categories.length > 0 && (
+                                <ul className="flex flex-wrap gap-1.5">
+                                    {categories.map((title) => (
+                                        <li key={title} className="flex items-center gap-1 rounded-md bg-neutral-200/70 py-0.5 pl-2 pr-1 text-xs font-medium">
+                                            {title}
+                                            <button
+                                                type="button"
+                                                aria-label={`Remove ${title}`}
+                                                onClick={() => setCategories(categories.filter((item) => item !== title))}
+                                                className="rounded p-0.5 hover:bg-black/10"
+                                            >
+                                                <X size={12} />
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    </Card>
+
+                    <Card title="Storefront">
+                        <div className="mt-3">
+                            <Checkbox
+                                label="Featured product"
+                                hint="Marks the product so your storefront can highlight it."
+                                checked={form.is_featured}
+                                onChange={set('is_featured')}
+                            />
+                        </div>
+                    </Card>
+                </div>
+            </div>
+        </Page>
+    );
+}
+
+function Photo({ src, onRemove }) {
+    return (
+        <div className="group relative aspect-square overflow-hidden rounded-lg border">
+            <img src={src} alt="" className="size-full object-cover" />
+            <button
+                type="button"
+                aria-label="Remove photo"
+                onClick={onRemove}
+                className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-md bg-white/90 text-ink opacity-0 shadow group-hover:opacity-100 focus:opacity-100"
+            >
+                <X size={13} />
+            </button>
+        </div>
+    );
+}
