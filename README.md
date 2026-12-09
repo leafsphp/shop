@@ -1,6 +1,41 @@
-# Shoply
+<!-- markdownlint-disable no-inline-html -->
+<p align="center">
+  <br><br>
+  <img src="https://raw.githubusercontent.com/leafsphp/shop/main/art/logo.svg" height="100" alt="Shoply"/>
+  <br>
+</p>
 
-An ecommerce admin and API that installs into a Leaf MVC app.
+<h1 align="center">Shoply (Beta)</h1>
+
+<p align="center">
+  <a href="https://packagist.org/packages/leafs/shop"
+    ><img
+      src="https://poser.pugx.org/leafs/shop/v/stable"
+      alt="Latest Stable Version"
+  /></a>
+  <a href="https://packagist.org/packages/leafs/shop"
+    ><img
+      src="https://poser.pugx.org/leafs/shop/downloads"
+      alt="Total Downloads"
+  /></a>
+  <a href="https://packagist.org/packages/leafs/shop"
+    ><img
+      src="https://poser.pugx.org/leafs/shop/license"
+      alt="License"
+  /></a>
+</p>
+<br />
+<br />
+
+Shoply is an ecommerce package for Leaf MVC. It adds products, orders, customers and payments to the app you already have, with a finished admin for whoever runs the store. You build the shop pages your customers see, and Shoply runs everything behind them.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/leafsphp/shop/main/art/admin.jpg" alt="The Shoply admin home: sales, products sold and recent orders" width="100%"/>
+</p>
+
+## Setting up
+
+Install the package, then create its tables:
 
 ```bash
 composer require leafs/shop
@@ -74,3 +109,17 @@ npm run build
 ```
 
 The build writes `dist/admin.js` and `dist/admin.css`, which are committed.
+
+## Documentation
+
+The full guide lives in the Leaf docs: [leafphp.dev/docs/utils/shop](https://leafphp.dev/docs/utils/shop).
+
+## Shoply Studio
+
+Shoply is free and MIT licensed, and it will stay that way. Shoply Studio is a hosted admin for people who run several stores. It is not out yet.
+
+## Stay in touch
+
+- [Twitter](https://twitter.com/leafphp)
+- [Join the forum](https://github.com/leafsphp/leaf/discussions/37)
+- [Chat on Discord](https://discord.com/invite/Pkrm9NJPE3)
