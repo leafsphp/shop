@@ -37,6 +37,7 @@ class MetaController extends Controller
             'name' => Core::config('name'),
             'currency' => Core::config('currency'),
             'payments' => \Leaf\Shop\Services\Payments::enabled(),
+            'unguarded' => Core::unguarded(),
             'stats' => [
                 'products' => Product::where('status', 'active')->count(),
                 'orders' => Order::count(),

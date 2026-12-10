@@ -275,6 +275,12 @@ export default function Shell({ children }) {
             </nav>
 
             <main className="min-h-[calc(100vh-3.5rem)] rounded-t-2xl bg-canvas md:my-2 md:mr-2 md:min-h-[calc(100vh-1rem)] md:rounded-2xl">
+                {meta?.unguarded && (
+                    <p role="alert" className="rounded-t-2xl bg-flame px-5 py-2.5 text-[13px] font-medium text-ink md:rounded-t-2xl">
+                        Anyone who can reach this app can open this admin, because no guard is set and debug mode is on. Add a{' '}
+                        <code className="font-mono">guard</code> to <code className="font-mono">config/shop.php</code> before you go live.
+                    </p>
+                )}
                 {children}
             </main>
         </div>

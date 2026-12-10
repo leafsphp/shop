@@ -28,6 +28,10 @@ class MigrateCommand extends Command
 
         $this->info('Shoply tables are up to date (v' . Core::VERSION . ')');
 
+        if (!Core::guarded()) {
+            $this->writeln('<comment>No guard is set in config/shop.php.</comment> The admin only opens in debug mode until you add one.');
+        }
+
         return 0;
     }
 }

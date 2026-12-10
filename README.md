@@ -71,7 +71,7 @@ return [
 ];
 ```
 
-Without a `guard`, any signed-in user (leafs/auth) can use the admin. In an app with no auth installed, the admin is only open while `APP_DEBUG` is on.
+The admin is locked until you set a `guard`. Without one, nobody can open it, signed in or not, and the admin API refuses every request. The one exception is debug mode (`APP_DEBUG` on), where the admin opens for local setup and shows a warning that it is open to anyone. The storefront API is public either way.
 
 ## Taking payments
 

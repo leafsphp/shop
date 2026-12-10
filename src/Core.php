@@ -4,7 +4,7 @@ namespace Leaf\Shop;
 
 class Core
 {
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.1.1';
 
     protected static ?array $config = null;
 
@@ -104,22 +104,32 @@ class Core
      * May the current visitor use the admin?
      *
      * The host decides with a `guard` callable in config/shop.php. Without
-     * one, a signed-in user (leafs/auth) is let in, and an app with no auth
-     * at all is only open while it runs in debug mode.
+     * one the admin is locked for everybody, signed in or not. The only
+     * exception is debug mode, so a new install can be set up locally.
      */
     public static function allowed(): bool
     {
-        $guard = static::config('guard');
-
-        if (is_callable($guard)) {
-            return (bool) $guard();
+        if (static::guarded()) {
+            return (bool) static::config('guard')();
         }
 
-        if (function_exists('auth')) {
-            return (bool) auth()->id();
-        }
+        return static::unguarded();
+    }
 
-        return filter_var(_env('APP_DEBUG', false), FILTER_VALIDATE_BOOLEAN);
+    /**
+     * Has the host said who may use the admin?
+     */
+    public static function guarded(): bool
+    {
+        return is_callable(static::config('guard'));
+    }
+
+    /**
+     * No guard, and the app is in debug mode: the admin is open to anyone
+     */
+    public static function unguarded(): bool
+    {
+        return !static::guarded() && filter_var(_env('APP_DEBUG', false), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**

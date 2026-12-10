@@ -12,6 +12,10 @@ abstract class Controller
 {
     public function __construct()
     {
+        if (!Core::guarded() && !Core::unguarded()) {
+            response()->exit(['error' => 'The admin is locked until a guard is set in config/shop.php'], 403);
+        }
+
         if (!Core::allowed()) {
             response()->exit(['error' => 'Unauthenticated'], 401);
         }
