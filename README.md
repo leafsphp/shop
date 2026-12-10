@@ -83,7 +83,8 @@ composer require leafs/billing leafs/stripe
 
 - `POST /shop/storefront/checkout` places an order and returns a `url` to send the customer to. Pass a `return_url` and the customer lands back on your page with `order`, `token` and `status` in the query string.
 - `GET /shop/storefront/orders/{id}?token=...` lets that page show the order.
-- Point your provider's webhook at `/shop/storefront/webhook` so an order is still marked paid when the customer closes the tab early.
+- Point your provider's webhook at `/shop/storefront/webhook` so an order is still marked paid when the customer closes the tab early. Shoply exempts this route from CSRF checks for you.
+- If your app has CSRF protection on, your own pages must send the token with `POST` requests to the storefront API, for example in an `X-CSRF-TOKEN` header.
 - In the admin, a pending order has a payment link you can copy and send to the customer.
 
 Without billing installed, orders can still be placed and marked as paid by hand.
