@@ -93,9 +93,7 @@ class Orders
                     'amount' => $product->price,
                 ]);
 
-                if ($product->track_stock) {
-                    $product->decrement('stock', $quantity);
-                }
+                Inventory::reserve($product, $quantity, $order);
             }
 
             return $order;
@@ -135,11 +133,7 @@ class Orders
      */
     public static function cancel(Order $order, string $status = 'cancelled'): Order
     {
-        foreach ($order->items()->with('product')->get() as $item) {
-            if ($item->product && $item->product->track_stock) {
-                $item->product->increment('stock', $item->quantity);
-            }
-        }
+        Inventory::release($order);
 
         $order->update(['status' => $status]);
 

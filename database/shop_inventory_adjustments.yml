@@ -1,0 +1,29 @@
+columns:
+  product_id: integer
+  activity: string
+  reference:
+    type: string
+    nullable: true
+  note:
+    type: text
+    nullable: true
+  user_id:
+    type: string
+    nullable: true
+  created_by: string
+  unavailable: integer
+  unavailable_change:
+    type: integer
+    default: 0
+  committed: integer
+  committed_change:
+    type: integer
+    default: 0
+  available: integer
+  available_change:
+    type: integer
+    default: 0
+  on_hand: integer
+  on_hand_change:
+    type: integer
+    default: 0

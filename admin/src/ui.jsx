@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Check, ChevronLeft, CircleDashed, Clock, Home, Package, ShoppingBag, Users, X } from 'lucide-react';
+import { Check, ChevronLeft, CircleDashed, Clock, Home, Package, Settings, ShoppingBag, Users, X } from 'lucide-react';
 import { Link, usePath } from './router';
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
@@ -73,6 +73,7 @@ const sections = {
     orders: { label: 'Orders', icon: ShoppingBag },
     products: { label: 'Products', icon: Package },
     customers: { label: 'Customers', icon: Users },
+    settings: { label: 'Settings', icon: Settings },
 };
 
 export function Page({ title, text, badge, back, actions, narrow = false, children }) {

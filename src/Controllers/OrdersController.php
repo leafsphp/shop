@@ -4,6 +4,7 @@ namespace Leaf\Shop\Controllers;
 
 use Leaf\Shop\Events;
 use Leaf\Shop\Models\Order;
+use Leaf\Shop\Services\Inventory;
 use Leaf\Shop\Services\Orders;
 use Leaf\Shop\Services\Payments;
 
@@ -161,7 +162,13 @@ class OrdersController extends Controller
             return $this->invalid(['status' => "A {$order->status} order cannot be completed"]);
         }
 
+        $wasOpen = $order->status !== 'completed';
+
         $order->update(['status' => 'completed']);
+
+        if ($order->status === 'completed' && $wasOpen) {
+            Inventory::fulfil($order);
+        }
 
         Events::fire('order.completed', $order);
 

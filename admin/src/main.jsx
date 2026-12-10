@@ -1,5 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import './admin.css';
+import Settings from './pages/Settings';
+import InventoryAdjustments from './pages/Inventory';
 import { match, usePath } from './router';
 import { StoreProvider } from './store';
 import Shell from './Shell';
@@ -26,6 +28,8 @@ const routes = [
     ['/invoices', Invoices],
     ['/import', Import],
     ['/team', Team],
+    ['/settings', Settings],
+    ['/settings/inventory', InventoryAdjustments],
     ['/products/new', ProductForm],
     ['/products/:id', ProductForm],
     ['/orders', Orders],

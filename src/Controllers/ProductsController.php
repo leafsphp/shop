@@ -7,6 +7,7 @@ use Leaf\Shop\Permissions;
 use Leaf\Shop\Models\Category;
 use Leaf\Shop\Models\Order;
 use Leaf\Shop\Models\Product;
+use Leaf\Shop\Services\Inventory;
 use Leaf\Shop\Services\Uploads;
 
 class ProductsController extends Controller
@@ -83,8 +84,17 @@ class ProductsController extends Controller
 
         $data['images'] = Uploads::images('images');
 
+        // stock only ever moves through the ledger, so a starting level is a restock
+        $opening = (int) ($data['stock'] ?? 0);
+        $data['stock'] = 0;
+        $data['committed'] = 0;
+
         $product = Product::create($data);
         $this->syncCategories($product);
+
+        if ($opening > 0) {
+            Inventory::record($product, 'manual_restock', ['available' => $opening], ['note' => 'Starting stock']);
+        }
 
         Events::fire('product.created', $product);
 
@@ -112,7 +122,7 @@ class ProductsController extends Controller
                 return $this->authorize('products.write');
             }
 
-            $product->update(['stock' => $data['stock']]);
+            Inventory::set($product, (int) $data['stock']);
 
             Events::fire('product.updated', $product);
 
@@ -136,8 +146,15 @@ class ProductsController extends Controller
 
         $data['images'] = array_merge($kept, Uploads::images('images'));
 
+        $stock = $data['stock'] ?? null;
+        unset($data['stock']);
+
         $product->update($data);
         $this->syncCategories($product);
+
+        if ($stock !== null && $product->track_stock) {
+            Inventory::set($product, (int) $stock);
+        }
 
         Events::fire('product.updated', $product);
 

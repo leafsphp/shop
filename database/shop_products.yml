@@ -11,6 +11,9 @@ columns:
   description:
     type: text
     nullable: true
+  committed:
+    type: integer
+    default: 0
   price:
     type: decimal
     default: 0
