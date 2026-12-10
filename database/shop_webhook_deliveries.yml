@@ -1,0 +1,20 @@
+columns:
+  uuid: string
+  endpoint: string
+  event: string
+  payload: text
+  status:
+    type: string
+    default: pending
+  attempts:
+    type: integer
+    default: 0
+  response_code:
+    type: integer
+    nullable: true
+  response_body:
+    type: text
+    nullable: true
+  last_attempt_at:
+    type: timestamp
+    nullable: true

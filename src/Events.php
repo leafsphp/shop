@@ -23,5 +23,7 @@ class Events
         foreach (static::$listeners[$event] ?? [] as $listener) {
             $listener(...$payload);
         }
+
+        Webhooks::dispatch($event, $payload);
     }
 }
