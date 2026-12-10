@@ -17,6 +17,7 @@ class Order extends Model
         'payment_reference',
         'payment_provider',
         'token',
+        'payment_link_id',
         'return_url',
         'source',
         'status',

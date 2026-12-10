@@ -75,6 +75,7 @@ class Orders
                 'address' => $details['address'] ?? ($customer['address'] ?? null),
                 'notes' => $details['notes'] ?? null,
                 'source' => $details['source'] ?? 'storefront',
+                'payment_link_id' => $details['payment_link_id'] ?? null,
                 'status' => $details['status'] ?? 'pending',
                 'token' => bin2hex(random_bytes(16)),
                 'return_url' => $details['return_url'] ?? null,
@@ -116,6 +117,8 @@ class Orders
             'payment_reference' => $reference ?: $order->payment_reference,
         ]);
 
+        PaymentLinks::settled($order);
+
         Events::fire('order.paid', $order);
 
         return $order;
@@ -142,7 +145,7 @@ class Orders
     /**
      * Reuse the customer with the same email or phone, or add a new one
      */
-    protected static function customer(array $data): Customer
+    public static function customer(array $data): Customer
     {
         $fields = array_intersect_key($data, array_flip(['name', 'email', 'phone', 'address', 'city', 'country']));
         $fields = array_filter($fields, fn ($value) => $value !== null && $value !== '');

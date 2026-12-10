@@ -18,6 +18,9 @@ columns:
   payment_provider:
     type: string
     nullable: true
+  payment_link_id:
+    type: integer
+    nullable: true
   token:
     type: string
     nullable: true

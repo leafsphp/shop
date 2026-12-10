@@ -28,7 +28,9 @@ export default function Products() {
             (products ?? []).filter(
                 (product) =>
                     (status === 'all' || product.status === status) &&
-                    product.name.toLowerCase().includes(search.trim().toLowerCase()),
+                    [product.name, product.sku, product.barcode].some((value) =>
+                        (value ?? '').toLowerCase().includes(search.trim().toLowerCase()),
+                    ),
             ),
         [products, status, search],
     );
@@ -108,7 +110,10 @@ export default function Products() {
                                         <Td>
                                             <div className="flex items-center gap-3">
                                                 <Thumb src={product.images?.[0]} />
-                                                <span className="font-semibold">{product.name}</span>
+                                                <span>
+                                                    <span className="block font-semibold">{product.name}</span>
+                                                    {product.sku && <span className="block text-[13px] text-subtle">{product.sku}</span>}
+                                                </span>
                                             </div>
                                         </Td>
                                         <Td>

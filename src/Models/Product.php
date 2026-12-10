@@ -8,6 +8,8 @@ class Product extends Model
 
     protected $fillable = [
         'name',
+        'sku',
+        'barcode',
         'description',
         'price',
         'track_stock',

@@ -7,6 +7,8 @@ import { Aside, Button, Card, Checkbox, Field, Input, Loading, Page, Status, Tex
 
 const blank = {
     name: '',
+    sku: '',
+    barcode: '',
     description: '',
     price: '',
     track_stock: false,
@@ -38,6 +40,8 @@ export default function ProductForm({ id }) {
 
         setForm({
             name: product.name,
+            sku: product.sku ?? '',
+            barcode: product.barcode ?? '',
             description: product.description ?? '',
             price: product.price,
             track_stock: product.track_stock,
@@ -201,6 +205,17 @@ export default function ProductForm({ id }) {
                         <div className="mt-3 max-w-xs">
                             <Field label="Price" error={errors.price}>
                                 <Input type="number" min="0" step="0.01" value={form.price} onChange={set('price')} placeholder="0.00" />
+                            </Field>
+                        </div>
+                    </Card>
+
+                    <Card title="Identifiers" text="Used to find the product at the till and to scan it.">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Field label="SKU" error={errors.sku}>
+                                <Input value={form.sku} onChange={set('sku')} placeholder="TEE-BLK-M" />
+                            </Field>
+                            <Field label="Barcode" error={errors.barcode}>
+                                <Input value={form.barcode} onChange={set('barcode')} placeholder="EAN or UPC" inputMode="numeric" />
                             </Field>
                         </div>
                     </Card>
