@@ -76,6 +76,7 @@ class Core
     {
         return [
             Commands\MigrateCommand::class,
+            Commands\WebhooksRetryCommand::class,
         ];
     }
 
@@ -95,6 +96,7 @@ class Core
                 'login' => '/auth/login',
                 'uploads' => [],
                 'payments' => [],
+                'webhooks' => [],
             ], $host);
         }
 

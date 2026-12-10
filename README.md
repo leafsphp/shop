@@ -105,6 +105,51 @@ The package does not send emails or texts itself. It fires events and your app d
 
 Events: `product.created`, `product.updated`, `order.created`, `order.paid`, `order.shipped`, `order.completed`, `order.cancelled`, `order.failed`.
 
+## Sending webhooks
+
+Every event above can also be posted to another system. List your endpoints in `config/shop.php`:
+
+```php
+'webhooks' => [
+    [
+        'url' => 'https://example.com/hooks/shoply',
+        'secret' => _env('SHOPLY_WEBHOOK_SECRET'),
+        'events' => ['order.*', 'product.created'], // omit for every event
+    ],
+],
+```
+
+Each delivery is a JSON `POST`:
+
+```json
+{
+  "id": "6c1f0f0e-...",
+  "event": "order.paid",
+  "created_at": "2026-12-10T09:00:00+00:00",
+  "data": { "order": { "id": 12, "total": 49.5, "status": "paid", "items": [] } }
+}
+```
+
+`order.shipped` also carries `data.shipping_update`. Your endpoint should answer with a `2xx` within 5 seconds. The headers are:
+
+- `X-Shoply-Event`: the event name.
+- `X-Shoply-Delivery`: a unique id, the same across retries, so you can ignore repeats.
+- `X-Shoply-Signature`: `t=<unix time>,v1=<signature>`, where the signature is the hex HMAC-SHA256 of `<t>.<raw body>` with your secret.
+
+To check a request on the receiving end:
+
+```php
+$valid = \Leaf\Shop\Webhooks::verify(
+    file_get_contents('php://input'),
+    $_SERVER['HTTP_X_SHOPLY_SIGNATURE'] ?? '',
+    $secret
+);
+```
+
+Requests older than five minutes are rejected, so a captured request can't be replayed.
+
+Deliveries are logged in `shop_webhook_deliveries` (run `php leaf shop:migrate` after updating). A failed delivery is retried by `php leaf shop:webhooks:retry`, up to 5 attempts in total, so run it from your scheduler. A broken endpoint never blocks the order or product action that triggered it.
+
 ## Working on the admin
 
 ```bash
