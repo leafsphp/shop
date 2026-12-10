@@ -109,6 +109,7 @@ class Core
                 'uploads' => [],
                 'payments' => [],
                 'webhooks' => [],
+                'notifications' => [],
             ], $host);
         }
 

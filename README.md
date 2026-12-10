@@ -113,6 +113,28 @@ When the cart is right, choose how the customer paid: cash, card terminal or tra
 - The method is saved on the order (`payment_provider` is `cash`, `terminal` or `transfer`).
 - From your own code: `GET /shop/api/pos/lookup?code=`, `POST /shop/api/pos/sale` with `items`, then `POST /shop/api/orders/{id}/paid` with `method`.
 
+## Email notifications
+
+Install `leafs/mail` (`composer require leafs/mail`) and configure it as you would for any Leaf app. Shoply then emails the customer when an order is paid, shipped and cancelled, with the items and total in each. Walk-in counter sales have no email address, so nothing is sent for them.
+
+```php
+// config/shop.php
+return [
+    'notifications' => [
+        'admin' => 'orders@yourstore.com', // also email the owner when an order is paid
+        'events' => ['order.paid', 'order.shipped', 'order.cancelled'],
+        'templates' => [
+            'order.paid' => fn ($order) => ['Thanks for your order', '<p>We will pack it today.</p>'],
+        ],
+    ],
+];
+```
+
+- Set `'enabled' => false` to turn emails off.
+- A template is a callable that receives the order (and the shipping update for `order.shipped`) and returns `[subject, html]`.
+- `'transport' => fn (array $mail) => ...` hands each email (`subject`, `body`, `recipientEmail`, `recipientName`) to your own code instead of leafs/mail, for a transactional provider or for testing.
+- Mail errors never fail the order. They are collected in `Leaf\Shop\Notifications::$errors`.
+
 ## Reacting to orders
 
 The package does not send emails or texts itself. It fires events and your app decides what to do:
