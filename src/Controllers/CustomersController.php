@@ -9,7 +9,7 @@ class CustomersController extends Controller
     public function index()
     {
         $customers = Customer::withCount('orders')
-            ->withSum('orders as spent', 'total')
+            ->withSum(['orders as spent' => fn ($query) => $query->whereIn('status', ['paid', 'completed'])], 'total')
             ->latest()
             ->get();
 

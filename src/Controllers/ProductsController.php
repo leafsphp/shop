@@ -16,7 +16,10 @@ class ProductsController extends Controller
         $search = request()->get('q', false);
 
         $products = Product::with('categories')
-            ->withSum('orderItems as units_sold', 'quantity')
+            ->withSum(['orderItems as units_sold' => fn ($query) => $query->whereHas(
+                'order',
+                fn ($order) => $order->whereIn('status', ['paid', 'completed'])
+            )], 'quantity')
             ->when($status, fn ($query) => $query->where('status', $status))
             ->when($search, fn ($query) => $query->where('name', 'like', "%$search%"))
             ->latest()
@@ -28,7 +31,10 @@ class ProductsController extends Controller
     public function show($id)
     {
         $product = Product::with('categories')
-            ->withSum('orderItems as units_sold', 'quantity')
+            ->withSum(['orderItems as units_sold' => fn ($query) => $query->whereHas(
+                'order',
+                fn ($order) => $order->whereIn('status', ['paid', 'completed'])
+            )], 'quantity')
             ->find($id);
 
         if (!$product) {

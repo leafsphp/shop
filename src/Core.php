@@ -4,7 +4,7 @@ namespace Leaf\Shop;
 
 class Core
 {
-    public const VERSION = '0.1.1';
+    public const VERSION = '0.1.2';
 
     protected static ?array $config = null;
 
@@ -14,6 +14,15 @@ class Core
      */
     public static function setup(): void
     {
+        // a payment provider has no CSRF token to send with its webhook
+        if (class_exists('\Leaf\Anchor\CSRF')) {
+            $except = \Leaf\Anchor\CSRF::config()['except'] ?? [];
+
+            \Leaf\Anchor\CSRF::config([
+                'except' => array_merge($except, [static::mount() . '/storefront/webhook']),
+            ]);
+        }
+
         app()->group(static::mount(), function () {
             $route = fn (string $handler) => [
                 'namespace' => 'Leaf\Shop\Controllers',
