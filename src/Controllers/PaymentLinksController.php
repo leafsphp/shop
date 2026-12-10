@@ -10,6 +10,10 @@ class PaymentLinksController extends Controller
 {
     public function index()
     {
+        if ($denied = $this->authorize('orders.read')) {
+            return $denied;
+        }
+
         $links = PaymentLink::with('product')
             ->withCount(['orders as payments' => fn ($order) => $order->whereIn('status', ['paid', 'completed'])])
             ->withSum(['orders as collected' => fn ($order) => $order->whereIn('status', ['paid', 'completed'])], 'total')
@@ -21,6 +25,10 @@ class PaymentLinksController extends Controller
 
     public function store()
     {
+        if ($denied = $this->authorize('orders.write')) {
+            return $denied;
+        }
+
         $data = $this->fields();
 
         if ($errors = $this->check($data)) {
@@ -39,6 +47,10 @@ class PaymentLinksController extends Controller
      */
     public function update($id)
     {
+        if ($denied = $this->authorize('orders.write')) {
+            return $denied;
+        }
+
         $link = PaymentLink::find($id);
 
         if (!$link) {
@@ -67,6 +79,10 @@ class PaymentLinksController extends Controller
 
     public function destroy($id)
     {
+        if ($denied = $this->authorize('orders.write')) {
+            return $denied;
+        }
+
         $link = PaymentLink::find($id);
 
         if (!$link) {

@@ -12,6 +12,10 @@ class ImportController extends Controller
      */
     public function shopify()
     {
+        if ($denied = $this->authorize('products.write')) {
+            return $denied;
+        }
+
         $file = $_FILES['file'] ?? null;
 
         if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {

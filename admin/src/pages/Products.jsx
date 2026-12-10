@@ -18,7 +18,7 @@ export const stockLabel = (product) =>
     product.track_stock ? (product.stock > 0 ? `${product.stock} in stock` : 'Out of stock') : 'Not tracked';
 
 export default function Products() {
-    const { money } = useStore();
+    const { money, can } = useStore();
     const { data: products, loading } = useLoad('/products');
     const [status, setStatus] = useState('all');
     const [search, setSearch] = useState('');
@@ -40,12 +40,14 @@ export default function Products() {
             title="Products"
             text="Everything your store sells, with stock and sales."
             actions={
-                <>
-                    <Button to="/import">Import from Shopify</Button>
-                    <Button tone="primary" to="/products/new">
-                        Add product
-                    </Button>
-                </>
+                can('products.write') && (
+                    <>
+                        <Button to="/import">Import from Shopify</Button>
+                        <Button tone="primary" to="/products/new">
+                            Add product
+                        </Button>
+                    </>
+                )
             }
         >
             <Card flush>

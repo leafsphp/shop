@@ -55,6 +55,36 @@ The admin is then live at `/shop` in your app. Leaf MVC mounts it for you, so th
 
 Shoply is based on [Selll](https://github.com/selllhq/selll), an online store platform built on Leaf and in development since 2025. Selll's product, order, customer and checkout code was carried over and repackaged here, so any Leaf MVC app can install it as a package.
 
+## Staff and roles
+
+The `guard` decides who gets into the admin. Roles decide what they can do once they are in. Open Team in the admin to add staff and edit roles.
+
+A role is a set of permissions:
+
+| Permission | Lets them |
+| --- | --- |
+| `products.read` | see products and categories |
+| `products.write` | create, edit, archive and import products |
+| `inventory.adjust` | change stock levels |
+| `orders.read` | see orders, customers and payment links |
+| `orders.write` | create orders, take payment, ship and complete them |
+| `pos.sell` | use the point of sale |
+| `refunds` | cancel an order that was already paid |
+| `finance.read` | see invoices and revenue |
+| `settings` | change store settings |
+| `staff.manage` | manage staff and roles |
+| `webhooks` | manage outgoing webhooks |
+
+Shoply creates five roles for you: owner (everything, cannot be edited), manager, cashier, inventory and finance. Change them, or make your own.
+
+- Each person on the team has the `user_id` your app's sign-in gives them. Shoply asks Leaf Auth (`auth()->id()`), or the `user` callable in `config/shop.php` if you set one.
+- A store with no staff yet treats everyone the guard lets in as an owner, so nothing breaks when you upgrade. Add yourself as an owner first, then the rest of your team. After that, a signed-in person who is not on the team is refused.
+- Routes check permissions on the server and answer 403 when the role does not allow the request. The admin also hides buttons and pages the role cannot use.
+- Someone with `inventory.adjust` but not `products.write` can change a product's stock and nothing else.
+- The store always keeps at least one owner. A role that still has people on it cannot be deleted.
+- `settings` and `webhooks` are reserved for the settings and webhook screens, which do not exist in the admin yet.
+- From your own code: `\Leaf\Shop\Permissions::can('refunds')`.
+
 ## Settings
 
 All optional. Create `config/shop.php` in your app:
@@ -68,6 +98,7 @@ return [
     'currency' => 'USD',
     'login' => '/auth/login',   // where a signed-out visitor is sent
     'guard' => fn () => auth()->user()?->is_admin, // who may use the admin
+    'user' => fn () => auth()->id(),            // optional, who is signed in (see Staff and roles)
 ];
 ```
 

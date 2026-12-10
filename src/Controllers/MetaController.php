@@ -3,6 +3,7 @@
 namespace Leaf\Shop\Controllers;
 
 use Leaf\Shop\Core;
+use Leaf\Shop\Permissions;
 use Leaf\Shop\Models\Customer;
 use Leaf\Shop\Models\Order;
 use Leaf\Shop\Models\Product;
@@ -38,20 +39,22 @@ class MetaController extends Controller
             'currency' => Core::config('currency'),
             'payments' => \Leaf\Shop\Services\Payments::enabled(),
             'unguarded' => Core::unguarded(),
+            'role' => Permissions::role()['name'] ?? null,
+            'can' => Permissions::granted(),
             'stats' => [
                 'products' => Product::where('status', 'active')->count(),
                 'orders' => Order::count(),
                 'open_orders' => Order::whereIn('status', ['pending', 'paid'])->count(),
                 'customers' => Customer::count(),
-                'revenue' => (float) Order::whereIn('status', $earning)->sum('total'),
+                'revenue' => Permissions::can('finance.read') ? (float) Order::whereIn('status', $earning)->sum('total') : null,
                 'sold' => (int) \Leaf\Shop\Models\OrderItem::whereHas(
                     'order',
                     fn ($query) => $query->whereIn('status', $earning)
                 )->sum('quantity'),
             ],
-            'sales' => $sales,
-            'recent_orders' => Order::with('customer')->latest()->limit(5)->get(),
-            'to_process' => Order::with('customer')->where('status', 'paid')->oldest()->limit(3)->get(),
+            'sales' => Permissions::can('finance.read') ? $sales : [],
+            'recent_orders' => Permissions::can('orders.read') ? Order::with('customer')->latest()->limit(5)->get() : [],
+            'to_process' => Permissions::can('orders.read') ? Order::with('customer')->where('status', 'paid')->oldest()->limit(3)->get() : [],
             'low_stock' => Product::where('status', 'active')
                 ->where('track_stock', true)
                 ->where('stock', '<=', 5)

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, FileText, Home, Link2, Menu, ScanLine, Package, PanelLeft, Search, ShoppingBag, Users, X } from 'lucide-react';
+import { ExternalLink, FileText, Home, Link2, Menu, ScanLine, Package, PanelLeft, Search, ShieldCheck, ShoppingBag, Users, X } from 'lucide-react';
 import { api } from './api';
 import { Link, navigate, usePath } from './router';
 import { useStore } from './store';
@@ -7,12 +7,13 @@ import { cx, initials } from './ui';
 
 const links = [
     { to: '/', label: 'Home', icon: Home },
-    { to: '/orders', label: 'Orders', icon: ShoppingBag, count: 'open_orders' },
-    { to: '/products', label: 'Products', icon: Package },
-    { to: '/customers', label: 'Customers', icon: Users },
-    { to: '/pos', label: 'Point of sale', icon: ScanLine },
-    { to: '/invoices', label: 'Invoices', icon: FileText },
-    { to: '/payment-links', label: 'Payment links', icon: Link2 },
+    { to: '/orders', label: 'Orders', icon: ShoppingBag, count: 'open_orders', needs: ['orders.read'] },
+    { to: '/products', label: 'Products', icon: Package, needs: ['products.read'] },
+    { to: '/customers', label: 'Customers', icon: Users, needs: ['orders.read'] },
+    { to: '/pos', label: 'Point of sale', icon: ScanLine, needs: ['pos.sell'] },
+    { to: '/invoices', label: 'Invoices', icon: FileText, needs: ['finance.read'] },
+    { to: '/payment-links', label: 'Payment links', icon: Link2, needs: ['orders.read'] },
+    { to: '/team', label: 'Team', icon: ShieldCheck, needs: ['staff.manage'] },
 ];
 
 /**
@@ -134,7 +135,7 @@ function Finder({ onPick }) {
 
 export default function Shell({ children }) {
     const path = usePath();
-    const { meta } = useStore();
+    const { meta, can } = useStore();
     const [open, setOpen] = useState(false);
     const [mini, setMini] = useState(() => localStorage.getItem('shop.sidebar') === 'mini');
 
@@ -243,7 +244,7 @@ export default function Shell({ children }) {
                 )}
 
                 <ul className="space-y-1">
-                    {links.map(({ to, label: text, icon: Icon, count }) => (
+                    {links.filter((link) => !link.needs || can(...link.needs)).map(({ to, label: text, icon: Icon, count }) => (
                         <li key={to} className="relative">
                             <Link
                                 to={to}

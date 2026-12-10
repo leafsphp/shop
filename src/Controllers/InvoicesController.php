@@ -10,11 +10,19 @@ class InvoicesController extends Controller
 {
     public function index()
     {
+        if ($denied = $this->authorize('finance.read')) {
+            return $denied;
+        }
+
         return response()->json(Invoice::latest()->get());
     }
 
     public function show($id)
     {
+        if ($denied = $this->authorize('finance.read')) {
+            return $denied;
+        }
+
         $invoice = Invoice::find($id);
 
         return $invoice ? response()->json($invoice) : $this->notFound('Invoice');
@@ -25,6 +33,10 @@ class InvoicesController extends Controller
      */
     public function store()
     {
+        if ($denied = $this->authorize('orders.write')) {
+            return $denied;
+        }
+
         $orderId = request()->get('order_id', false);
 
         if ($orderId) {
@@ -54,6 +66,10 @@ class InvoicesController extends Controller
 
     public function paid($id)
     {
+        if ($denied = $this->authorize('orders.write')) {
+            return $denied;
+        }
+
         $invoice = Invoice::find($id);
 
         if (!$invoice) {

@@ -7,7 +7,7 @@ import { Button, Card, Empty, Loading, Page, Status, Table, Tabs, Td, Th } from 
 const filters = ['all', 'pending', 'paid', 'completed', 'cancelled'];
 
 export default function Orders() {
-    const { money } = useStore();
+    const { money, can } = useStore();
     const { data: orders, loading } = useLoad('/orders');
     const [status, setStatus] = useState('all');
 
@@ -18,9 +18,11 @@ export default function Orders() {
             title="Orders"
             text="Manage and track your store's orders."
             actions={
-                <Button tone="primary" to="/orders/new">
-                    Create order
-                </Button>
+                can('orders.write') && (
+                    <Button tone="primary" to="/orders/new">
+                        Create order
+                    </Button>
+                )
             }
         >
             <Card flush>

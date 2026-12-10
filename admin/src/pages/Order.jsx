@@ -9,7 +9,7 @@ import { Thumb } from './Products';
 const providers = { stripe: 'Stripe', paystack: 'Paystack' };
 
 export default function Order({ id }) {
-    const { meta, money, notify, refresh } = useStore();
+    const { meta, money, notify, refresh, can } = useStore();
     const { data: order, loading, setData } = useLoad(`/orders/${id}`);
     const [shipping, setShipping] = useState(false);
     const [confirming, setConfirming] = useState(false);
@@ -83,13 +83,17 @@ export default function Order({ id }) {
                     <Button onClick={invoice}>Invoice</Button>
                     {open && (
                         <>
-                            <Button tone="danger" onClick={() => setConfirming(true)}>
-                                Cancel order
-                            </Button>
-                            {pending && <Button onClick={() => act('paid', 'Order marked as paid')}>Mark as paid</Button>}
-                            <Button tone="primary" onClick={() => act('complete', 'Order completed')}>
-                                Complete order
-                            </Button>
+                            {can(pending ? 'orders.write' : 'refunds') && can('orders.write') && (
+                                <Button tone="danger" onClick={() => setConfirming(true)}>
+                                    Cancel order
+                                </Button>
+                            )}
+                            {can('orders.write') && pending && <Button onClick={() => act('paid', 'Order marked as paid')}>Mark as paid</Button>}
+                            {can('orders.write') && (
+                                <Button tone="primary" onClick={() => act('complete', 'Order completed')}>
+                                    Complete order
+                                </Button>
+                            )}
                         </>
                     )}
                 </>

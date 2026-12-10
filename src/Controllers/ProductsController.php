@@ -3,6 +3,7 @@
 namespace Leaf\Shop\Controllers;
 
 use Leaf\Shop\Events;
+use Leaf\Shop\Permissions;
 use Leaf\Shop\Models\Category;
 use Leaf\Shop\Models\Order;
 use Leaf\Shop\Models\Product;
@@ -12,6 +13,10 @@ class ProductsController extends Controller
 {
     public function index()
     {
+        if ($denied = $this->authorize('products.read')) {
+            return $denied;
+        }
+
         $status = request()->get('status');
         $search = request()->get('q', false);
 
@@ -33,6 +38,10 @@ class ProductsController extends Controller
 
     public function show($id)
     {
+        if ($denied = $this->authorize('products.read')) {
+            return $denied;
+        }
+
         $product = Product::with('categories')
             ->withSum(['orderItems as units_sold' => fn ($query) => $query->whereHas(
                 'order',
@@ -58,7 +67,15 @@ class ProductsController extends Controller
 
     public function store()
     {
+        if ($denied = $this->authorize('products.write')) {
+            return $denied;
+        }
+
         $data = $this->fields();
+
+        if ($data['stock'] > 0 && ($denied = $this->authorize('inventory.adjust'))) {
+            return $denied;
+        }
 
         if ($errors = $this->check($data)) {
             return $this->invalid($errors);
@@ -76,6 +93,10 @@ class ProductsController extends Controller
 
     public function update($id)
     {
+        if ($denied = $this->authorize('products.write', 'inventory.adjust')) {
+            return $denied;
+        }
+
         $product = Product::find($id);
 
         if (!$product) {
@@ -84,6 +105,23 @@ class ProductsController extends Controller
 
         // only what was sent changes, the rest of the product stays as it is
         $data = array_intersect_key($this->fields(), (array) request()->body(false));
+
+        // someone who can restock but not edit products may only move the stock level
+        if (!Permissions::can('products.write')) {
+            if (!isset($data['stock'])) {
+                return $this->authorize('products.write');
+            }
+
+            $product->update(['stock' => $data['stock']]);
+
+            Events::fire('product.updated', $product);
+
+            return response()->json($product->load('categories'));
+        }
+
+        if (isset($data['stock']) && (int) $data['stock'] !== (int) $product->stock && ($denied = $this->authorize('inventory.adjust'))) {
+            return $denied;
+        }
         $errors = $this->check($data + ['name' => $product->name, 'price' => $product->price], $product->id);
 
         if ($errors) {
@@ -112,6 +150,10 @@ class ProductsController extends Controller
      */
     public function destroy($id)
     {
+        if ($denied = $this->authorize('products.write')) {
+            return $denied;
+        }
+
         $product = Product::find($id);
 
         if (!$product) {
@@ -132,6 +174,10 @@ class ProductsController extends Controller
 
     public function unarchive($id)
     {
+        if ($denied = $this->authorize('products.write')) {
+            return $denied;
+        }
+
         $product = Product::find($id);
 
         if (!$product) {
@@ -145,6 +191,10 @@ class ProductsController extends Controller
 
     public function categories()
     {
+        if ($denied = $this->authorize('products.read')) {
+            return $denied;
+        }
+
         return response()->json(Category::withCount('products')->orderBy('title')->get());
     }
 
