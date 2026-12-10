@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, Home, Menu, Package, PanelLeft, Search, ShoppingBag, Users, X } from 'lucide-react';
+import { ExternalLink, Home, Link2, Menu, Package, PanelLeft, Search, ShoppingBag, Users, X } from 'lucide-react';
 import { api } from './api';
 import { Link, navigate, usePath } from './router';
 import { useStore } from './store';
@@ -10,6 +10,7 @@ const links = [
     { to: '/orders', label: 'Orders', icon: ShoppingBag, count: 'open_orders' },
     { to: '/products', label: 'Products', icon: Package },
     { to: '/customers', label: 'Customers', icon: Users },
+    { to: '/payment-links', label: 'Payment links', icon: Link2 },
 ];
 
 /**

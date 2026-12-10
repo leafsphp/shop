@@ -1,5 +1,13 @@
 columns:
   name: string
+  sku:
+    type: string
+    nullable: true
+    index: true
+  barcode:
+    type: string
+    nullable: true
+    index: true
   description:
     type: text
     nullable: true

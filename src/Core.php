@@ -19,7 +19,7 @@ class Core
             $except = \Leaf\Anchor\CSRF::config()['except'] ?? [];
 
             \Leaf\Anchor\CSRF::config([
-                'except' => array_merge($except, [static::mount() . '/storefront/webhook']),
+                'except' => array_merge($except, [static::mount() . '/storefront/webhook', static::mount() . '/storefront/links/pay']),
             ]);
         }
 
@@ -63,6 +63,14 @@ class Core
             app()->get('/storefront/pay/{id}', $route('CheckoutController@pay'));
             app()->get('/storefront/callback', $route('CheckoutController@callback'));
             app()->post('/storefront/webhook', $route('CheckoutController@webhook'));
+
+            // payment links: managed in the admin, paid on a hosted page
+            app()->get('/api/payment-links', $route('PaymentLinksController@index'));
+            app()->post('/api/payment-links', $route('PaymentLinksController@store'));
+            app()->post('/api/payment-links/{id}', $route('PaymentLinksController@update'));
+            app()->delete('/api/payment-links/{id}', $route('PaymentLinksController@destroy'));
+            app()->get('/pay/{token}', $route('LinkPayController@show'));
+            app()->post('/storefront/links/pay', $route('LinkPayController@pay'));
 
             app()->get('/assets/{file}', $route('AdminController@asset'));
             app()->get('/', $route('AdminController@index'));

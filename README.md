@@ -89,6 +89,19 @@ composer require leafs/billing leafs/stripe
 
 Without billing installed, orders can still be placed and marked as paid by hand.
 
+## SKUs, barcodes and payment links
+
+Every product can carry a `sku` and a `barcode`. Both are optional and unique: saving a second product with the same value is refused with a field error. The product list search matches the name, the SKU and the barcode, so a typed SKU finds the product straight away.
+
+A payment link is a page you can share by message or print on a card, for a deposit, a custom job or a single product. Make one under Payment links in the admin, choose a fixed amount or a product (with a quantity), and copy the link. The customer opens `/shop/pay/{token}`, enters a name and email, and is sent to the payment page of your billing provider. Paying records an ordinary order with `source` set to `payment_link`, so stock, webhooks and the Orders screen all treat it like any other sale.
+
+- A link can be paused and reopened. A single-use link closes itself after its first payment.
+- A product link follows the product's current price. A link for an amount keeps that amount.
+- Links need `leafs/billing` and a provider, the same as checkout. Without them the page says online payment is not set up.
+- `POST /shop/storefront/links/pay` is the public call behind the page and is exempt from CSRF checks, like the payment webhook.
+- Creating a link fires `payment_link.created` for listeners and outgoing webhooks.
+- Run `php leaf shop:migrate` after updating. It adds the SKU and barcode columns and the payment links table.
+
 ## Reacting to orders
 
 The package does not send emails or texts itself. It fires events and your app decides what to do:

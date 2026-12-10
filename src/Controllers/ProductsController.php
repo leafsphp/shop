@@ -21,7 +21,10 @@ class ProductsController extends Controller
                 fn ($order) => $order->whereIn('status', ['paid', 'completed'])
             )], 'quantity')
             ->when($status, fn ($query) => $query->where('status', $status))
-            ->when($search, fn ($query) => $query->where('name', 'like', "%$search%"))
+            ->when($search, fn ($query) => $query->where(fn ($match) => $match
+                ->where('name', 'like', "%$search%")
+                ->orWhere('sku', 'like', "%$search%")
+                ->orWhere('barcode', $search)))
             ->latest()
             ->get();
 
@@ -81,7 +84,7 @@ class ProductsController extends Controller
 
         // only what was sent changes, the rest of the product stays as it is
         $data = array_intersect_key($this->fields(), (array) request()->body(false));
-        $errors = $this->check($data + ['name' => $product->name, 'price' => $product->price]);
+        $errors = $this->check($data + ['name' => $product->name, 'price' => $product->price], $product->id);
 
         if ($errors) {
             return $this->invalid($errors);
@@ -149,6 +152,8 @@ class ProductsController extends Controller
     {
         $input = request()->get([
             'name',
+            'sku',
+            'barcode',
             'description',
             'price',
             'track_stock',
@@ -159,6 +164,8 @@ class ProductsController extends Controller
 
         return [
             'name' => trim((string) ($input['name'] ?? '')),
+            'sku' => trim((string) ($input['sku'] ?? '')) ?: null,
+            'barcode' => trim((string) ($input['barcode'] ?? '')) ?: null,
             'description' => $input['description'] ?? null,
             'price' => $input['price'] ?? null,
             'track_stock' => $this->flag($input['track_stock'] ?? null),
@@ -168,9 +175,15 @@ class ProductsController extends Controller
         ];
     }
 
-    protected function check(array $data): array
+    protected function check(array $data, ?int $ignore = null): array
     {
         $errors = [];
+
+        foreach (['sku' => 'SKU', 'barcode' => 'Barcode'] as $column => $label) {
+            if (!empty($data[$column]) && Product::where($column, $data[$column])->when($ignore, fn ($query) => $query->where('id', '!=', $ignore))->exists()) {
+                $errors[$column] = "Another product already uses this $label";
+            }
+        }
 
         if ($data['name'] === '') {
             $errors['name'] = 'Give the product a name';

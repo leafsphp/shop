@@ -1,0 +1,24 @@
+columns:
+  token: string
+  title: string
+  description:
+    type: text
+    nullable: true
+  amount:
+    type: decimal
+    nullable: true
+  currency:
+    type: string
+    nullable: true
+  product_id:
+    type: integer
+    nullable: true
+  quantity:
+    type: integer
+    default: 1
+  single_use:
+    type: boolean
+    default: false
+  status:
+    type: string
+    default: active
