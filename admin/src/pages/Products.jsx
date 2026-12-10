@@ -40,9 +40,12 @@ export default function Products() {
             title="Products"
             text="Everything your store sells, with stock and sales."
             actions={
-                <Button tone="primary" to="/products/new">
-                    Add product
-                </Button>
+                <>
+                    <Button to="/import">Import from Shopify</Button>
+                    <Button tone="primary" to="/products/new">
+                        Add product
+                    </Button>
+                </>
             }
         >
             <Card flush>
