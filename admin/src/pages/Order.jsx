@@ -44,6 +44,16 @@ export default function Order({ id }) {
         }
     };
 
+    const invoice = async () => {
+        try {
+            const issued = await api.post('/invoices', { order_id: id });
+
+            window.open(issued.url, '_blank', 'noreferrer');
+        } catch (error) {
+            notify(Object.values(error.errors ?? {})[0] ?? error.message, 'error');
+        }
+    };
+
     const paymentLink = async () => {
         try {
             const { url } = link ? { url: link } : await api.post(`/orders/${id}/payment-link`, {});
@@ -69,17 +79,20 @@ export default function Order({ id }) {
             badge={<Status value={order.status} />}
             text={`${date(order.created_at, true)} · ${{ admin: 'Created by hand', pos: 'Point of sale', payment_link: 'Payment link' }[order.source] ?? 'Storefront'}`}
             actions={
-                open && (
-                    <>
-                        <Button tone="danger" onClick={() => setConfirming(true)}>
-                            Cancel order
-                        </Button>
-                        {pending && <Button onClick={() => act('paid', 'Order marked as paid')}>Mark as paid</Button>}
-                        <Button tone="primary" onClick={() => act('complete', 'Order completed')}>
-                            Complete order
-                        </Button>
-                    </>
-                )
+                <>
+                    <Button onClick={invoice}>Invoice</Button>
+                    {open && (
+                        <>
+                            <Button tone="danger" onClick={() => setConfirming(true)}>
+                                Cancel order
+                            </Button>
+                            {pending && <Button onClick={() => act('paid', 'Order marked as paid')}>Mark as paid</Button>}
+                            <Button tone="primary" onClick={() => act('complete', 'Order completed')}>
+                                Complete order
+                            </Button>
+                        </>
+                    )}
+                </>
             }
         >
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

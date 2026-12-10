@@ -64,6 +64,13 @@ class Core
             app()->get('/storefront/callback', $route('CheckoutController@callback'));
             app()->post('/storefront/webhook', $route('CheckoutController@webhook'));
 
+            // invoices
+            app()->get('/api/invoices', $route('InvoicesController@index'));
+            app()->post('/api/invoices', $route('InvoicesController@store'));
+            app()->get('/api/invoices/{id}', $route('InvoicesController@show'));
+            app()->post('/api/invoices/{id}/paid', $route('InvoicesController@paid'));
+            app()->get('/invoice/{token}', $route('InvoicePageController@show'));
+
             // point of sale
             app()->get('/api/pos/lookup', $route('PosController@lookup'));
             app()->post('/api/pos/sale', $route('PosController@sale'));
@@ -110,6 +117,7 @@ class Core
                 'payments' => [],
                 'webhooks' => [],
                 'notifications' => [],
+                'invoice_prefix' => 'INV-',
             ], $host);
         }
 

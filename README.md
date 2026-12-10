@@ -135,6 +135,17 @@ return [
 - `'transport' => fn (array $mail) => ...` hands each email (`subject`, `body`, `recipientEmail`, `recipientName`) to your own code instead of leafs/mail, for a transactional provider or for testing.
 - Mail errors never fail the order. They are collected in `Leaf\Shop\Notifications::$errors`.
 
+## Invoices
+
+Open an order and press Invoice to issue one, or use Invoices in the admin to write one for a job that has no order. Each invoice gets a number (`INV-0001`, set the prefix with `invoice_prefix` in `config/shop.php`) and a hosted page at `/shop/invoice/{token}`. The link is unguessable, so you can send it to the customer. The page prints cleanly: Print or save as PDF in the browser gives a PDF copy.
+
+An invoice is a snapshot. The lines and total are copied when it is issued, so changing a product price later never rewrites an invoice the customer already has. Asking for the invoice of the same order again returns the one that exists.
+
+- When an order is paid, its invoice flips to paid. Invoices without an order are marked paid by hand.
+- If the invoice belongs to an unpaid order and online payments are set up, the page shows a Pay online button.
+- Events `invoice.created` and `invoice.paid` reach listeners and outgoing webhooks.
+- From your own code: `POST /shop/api/invoices` with `order_id`, or with `customer_name` and `items` (`name`, `quantity`, `amount`) for an ad hoc one; `POST /shop/api/invoices/{id}/paid`.
+
 ## Reacting to orders
 
 The package does not send emails or texts itself. It fires events and your app decides what to do:

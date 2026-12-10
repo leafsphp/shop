@@ -1,0 +1,30 @@
+columns:
+  number: string
+  token: string
+  order_id:
+    type: integer
+    nullable: true
+  customer_name: string
+  customer_email:
+    type: string
+    nullable: true
+  customer_address:
+    type: text
+    nullable: true
+  items: text
+  total:
+    type: decimal
+    default: 0
+  currency: string
+  notes:
+    type: text
+    nullable: true
+  status:
+    type: string
+    default: unpaid
+  issued_at:
+    type: timestamp
+    nullable: true
+  paid_at:
+    type: timestamp
+    nullable: true
