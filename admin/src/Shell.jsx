@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, Home, Link2, Menu, ScanLine, Package, PanelLeft, Search, ShoppingBag, Users, X } from 'lucide-react';
+import { ExternalLink, FileText, Home, Link2, Menu, ScanLine, Package, PanelLeft, Search, ShoppingBag, Users, X } from 'lucide-react';
 import { api } from './api';
 import { Link, navigate, usePath } from './router';
 import { useStore } from './store';
@@ -11,6 +11,7 @@ const links = [
     { to: '/products', label: 'Products', icon: Package },
     { to: '/customers', label: 'Customers', icon: Users },
     { to: '/pos', label: 'Point of sale', icon: ScanLine },
+    { to: '/invoices', label: 'Invoices', icon: FileText },
     { to: '/payment-links', label: 'Payment links', icon: Link2 },
 ];
 

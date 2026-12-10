@@ -123,6 +123,7 @@ class Orders
         ]);
 
         PaymentLinks::settled($order);
+        Invoices::settled($order);
 
         Events::fire('order.paid', $order);
 
