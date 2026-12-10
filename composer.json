@@ -15,6 +15,7 @@
         }
     },
     "suggest": {
+        "leafs/mail": "Needed to email customers about their orders",
         "leafs/billing": "Needed to take payments, with leafs/stripe or leafs/paystack"
     },
     "keywords": [
