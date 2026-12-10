@@ -146,6 +146,18 @@ An invoice is a snapshot. The lines and total are copied when it is issued, so c
 - Events `invoice.created` and `invoice.paid` reach listeners and outgoing webhooks.
 - From your own code: `POST /shop/api/invoices` with `order_id`, or with `customer_name` and `items` (`name`, `quantity`, `amount`) for an ad hoc one; `POST /shop/api/invoices/{id}/paid`.
 
+## Importing from Shopify
+
+In Shopify, open Products, choose Export, and download the products CSV. In the Shoply admin, open Products, press Import from Shopify, choose the file and press Preview to see what will happen, then Import.
+
+Shoply reads title, description (HTML turned into text), type as category, SKU, barcode, price, inventory quantity (when Shopify tracked it), shipping flag, images (by URL) and status. Draft and archived products come in archived.
+
+- Shoply has no product variants yet. Shopify writes one row per variant, so only the first variant of each product is imported, and the report says how many extra variants were skipped.
+- Images are kept as the URLs Shopify gave, they are not downloaded. Keep the Shopify files available until you re-upload them.
+- Running the same file again is safe. A row updates the product with the same SKU, or the same name when it has no SKU, instead of creating a copy.
+- If a SKU or barcode already belongs to a different product, the product is imported with that field left empty and the report says so.
+- From your own code: `POST /shop/api/import/shopify` with a `file` upload, and `dry_run=1` to preview.
+
 ## Reacting to orders
 
 The package does not send emails or texts itself. It fires events and your app decides what to do:

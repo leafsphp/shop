@@ -64,6 +64,9 @@ class Core
             app()->get('/storefront/callback', $route('CheckoutController@callback'));
             app()->post('/storefront/webhook', $route('CheckoutController@webhook'));
 
+            // import
+            app()->post('/api/import/shopify', $route('ImportController@shopify'));
+
             // invoices
             app()->get('/api/invoices', $route('InvoicesController@index'));
             app()->post('/api/invoices', $route('InvoicesController@store'));

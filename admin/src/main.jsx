@@ -14,6 +14,7 @@ import Customer from './pages/Customer';
 import PaymentLinks from './pages/PaymentLinks';
 import Pos from './pages/Pos';
 import Invoices from './pages/Invoices';
+import Import from './pages/Import';
 import { Empty, Page, Button } from './ui';
 
 const routes = [
@@ -22,6 +23,7 @@ const routes = [
     ['/payment-links', PaymentLinks],
     ['/pos', Pos],
     ['/invoices', Invoices],
+    ['/import', Import],
     ['/products/new', ProductForm],
     ['/products/:id', ProductForm],
     ['/orders', Orders],
