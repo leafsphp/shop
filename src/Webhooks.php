@@ -169,7 +169,6 @@ class Webhooks
         $response = curl_exec($handle);
         $code = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $error = curl_error($handle);
-        curl_close($handle);
 
         $ok = $response !== false && $code >= 200 && $code < 300;
 
