@@ -102,6 +102,17 @@ A payment link is a page you can share by message or print on a card, for a depo
 - Creating a link fires `payment_link.created` for listeners and outgoing webhooks.
 - Run `php leaf shop:migrate` after updating. It adds the SKU and barcode columns and the payment links table.
 
+## Point of sale
+
+Open Point of sale in the admin to sell at the counter. Click the scan box and scan a barcode with any USB or Bluetooth scanner (they type the code and press Enter), or type a SKU. Each scan adds one to the cart, and the same code again adds another. On phones and tablets with a browser that supports `BarcodeDetector`, a Scan with camera button also appears.
+
+When the cart is right, choose how the customer paid: cash, card terminal or transfer. Shoply never marks a counter sale as paid on its own, because it cannot see your till or terminal. Picking the method is what records the payment and fires `order.paid`.
+
+- Sales do not need a customer. They are filed under a single Walk-in customer, and `source` is `pos`.
+- Stock is checked the same way as online checkout, so you cannot sell more than you have.
+- The method is saved on the order (`payment_provider` is `cash`, `terminal` or `transfer`).
+- From your own code: `GET /shop/api/pos/lookup?code=`, `POST /shop/api/pos/sale` with `items`, then `POST /shop/api/orders/{id}/paid` with `method`.
+
 ## Reacting to orders
 
 The package does not send emails or texts itself. It fires events and your app decides what to do:

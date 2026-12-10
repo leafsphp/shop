@@ -67,7 +67,7 @@ export default function Order({ id }) {
             back="/orders"
             title={`Order #${order.id}`}
             badge={<Status value={order.status} />}
-            text={`${date(order.created_at, true)} · ${order.source === 'admin' ? 'Created by hand' : 'From the storefront'}`}
+            text={`${date(order.created_at, true)} · ${{ admin: 'Created by hand', pos: 'Point of sale', payment_link: 'Payment link' }[order.source] ?? 'Storefront'}`}
             actions={
                 open && (
                     <>

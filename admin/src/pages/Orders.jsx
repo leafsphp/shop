@@ -82,7 +82,7 @@ export default function Orders() {
                                         <Td className="text-subtle">
                                             {order.items_count} {order.items_count === 1 ? 'item' : 'items'}
                                         </Td>
-                                        <Td className="text-subtle">{order.source === 'admin' ? 'Created by hand' : 'Storefront'}</Td>
+                                        <Td className="text-subtle">{{ admin: 'Created by hand', pos: 'Point of sale', payment_link: 'Payment link' }[order.source] ?? 'Storefront'}</Td>
                                         <Td className="text-right tabular-nums">{money(order.total)}</Td>
                                     </tr>
                                 ))}
