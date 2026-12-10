@@ -51,6 +51,16 @@ class OrdersController extends Controller
         return response()->json($this->find($order->id), 201);
     }
 
+    /**
+     * How a counter sale was paid, when the admin says so
+     */
+    protected function method(): ?string
+    {
+        $method = request()->get('method', false);
+
+        return in_array($method, ['cash', 'terminal', 'transfer', 'other'], true) ? $method : null;
+    }
+
     public function paid($id)
     {
         $order = $this->find($id);
@@ -63,7 +73,7 @@ class OrdersController extends Controller
             return $this->invalid(['status' => 'Only a pending order can be marked as paid']);
         }
 
-        return response()->json(Orders::paid($order, request()->get('reference', false)));
+        return response()->json(Orders::paid($order, request()->get('reference', false), $this->method()));
     }
 
     /**

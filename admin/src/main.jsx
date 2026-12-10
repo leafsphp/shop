@@ -12,12 +12,14 @@ import NewOrder from './pages/NewOrder';
 import Customers from './pages/Customers';
 import Customer from './pages/Customer';
 import PaymentLinks from './pages/PaymentLinks';
+import Pos from './pages/Pos';
 import { Empty, Page, Button } from './ui';
 
 const routes = [
     ['/', Home],
     ['/products', Products],
     ['/payment-links', PaymentLinks],
+    ['/pos', Pos],
     ['/products/new', ProductForm],
     ['/products/:id', ProductForm],
     ['/orders', Orders],

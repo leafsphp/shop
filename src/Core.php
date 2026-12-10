@@ -64,6 +64,10 @@ class Core
             app()->get('/storefront/callback', $route('CheckoutController@callback'));
             app()->post('/storefront/webhook', $route('CheckoutController@webhook'));
 
+            // point of sale
+            app()->get('/api/pos/lookup', $route('PosController@lookup'));
+            app()->post('/api/pos/sale', $route('PosController@sale'));
+
             // payment links: managed in the admin, paid on a hosted page
             app()->get('/api/payment-links', $route('PaymentLinksController@index'));
             app()->post('/api/payment-links', $route('PaymentLinksController@store'));

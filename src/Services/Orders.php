@@ -26,11 +26,13 @@ class Orders
     {
         static::$errors = [];
 
-        if (empty($customer['name'])) {
+        $walkIn = !empty($details['walk_in']) && empty($customer['name']) && empty($customer['email']) && empty($customer['phone']);
+
+        if (!$walkIn && empty($customer['name'])) {
             static::$errors['customer'] = 'A customer name is required';
         }
 
-        if (empty($customer['email']) && empty($customer['phone'])) {
+        if (!$walkIn && empty($customer['email']) && empty($customer['phone'])) {
             static::$errors['contact'] = 'An email or phone number is required';
         }
 
@@ -65,8 +67,10 @@ class Orders
             return null;
         }
 
-        $order = (new Order())->getConnection()->transaction(function () use ($customer, $items, $total, $details) {
-            $buyer = static::customer($customer);
+        $order = (new Order())->getConnection()->transaction(function () use ($customer, $items, $total, $details, $walkIn) {
+            $buyer = $walkIn
+                ? Customer::firstOrCreate(['name' => 'Walk-in customer', 'email' => null, 'phone' => null])
+                : static::customer($customer);
 
             $order = Order::create([
                 'customer_id' => $buyer->id,
@@ -106,7 +110,7 @@ class Orders
      * Record a payment. Safe to call twice: the callback and the webhook
      * can both report the same payment.
      */
-    public static function paid(Order $order, ?string $reference = null): Order
+    public static function paid(Order $order, ?string $reference = null, ?string $method = null): Order
     {
         if ($order->status !== 'pending') {
             return $order;
@@ -115,6 +119,7 @@ class Orders
         $order->update([
             'status' => 'paid',
             'payment_reference' => $reference ?: $order->payment_reference,
+            'payment_provider' => $method ?: $order->payment_provider,
         ]);
 
         PaymentLinks::settled($order);
