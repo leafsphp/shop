@@ -216,7 +216,7 @@ On a product page, **Adjust** takes a change (use a minus to remove stock) and a
 - `GET /shop/api/products/{id}/inventory`
 - `POST /shop/api/products/{id}/inventory` with `quantity` and `reason`
 
-Each adjustment fires `inventory.adjusted` with the adjustment and the product, so webhooks (`inventory.*`) carry it. Run `php leaf shop:migrate` after updating: it adds the ledger table and a `committed` column on products. Existing stock counts as available, with no history before the update.
+Each adjustment fires `inventory.adjusted` with the adjustment and the product, so webhooks (`inventory.*`) carry it. Run `php leaf shop:migrate` after updating: it adds the ledger table and a `committed` column on products. Existing stock counts as available, with no history before the update. Stock held by orders that are still open is counted as committed the first time you migrate.
 
 ## Reacting to orders
 

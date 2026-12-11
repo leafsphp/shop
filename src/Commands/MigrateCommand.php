@@ -28,6 +28,10 @@ class MigrateCommand extends Command
 
         \Leaf\Shop\Permissions::seed();
 
+        if ($held = \Leaf\Shop\Services\Inventory::backfill()) {
+            $this->writeln("> Counted the stock held by open orders on <comment>$held</comment> " . ($held === 1 ? 'product' : 'products'));
+        }
+
         $this->info('Shoply tables are up to date (v' . Core::VERSION . ')');
 
         if (!Core::guarded()) {

@@ -48,9 +48,17 @@ class Inventory
             return null;
         }
 
-        $product->stock = (int) $product->stock + $available;
-        $product->committed = (int) $product->committed + $committed;
-        $product->save();
+        // the database does the sum, so two sales landing at the same moment
+        // both count instead of one overwriting the other
+        if ($available !== 0) {
+            $product->increment('stock', $available);
+        }
+
+        if ($committed !== 0) {
+            $product->increment('committed', $committed);
+        }
+
+        $product->refresh();
 
         $actor = static::actor($meta['by'] ?? null);
 
@@ -74,6 +82,52 @@ class Inventory
         Events::fire('inventory.adjusted', $row, $product);
 
         return $row;
+    }
+
+    /**
+     * Bring a store that was running before the ledger up to date.
+     *
+     * Older versions took stock off when an order was placed and kept no
+     * count of what was committed. Orders that are still open hold that
+     * stock, so it is counted as committed here. Without this, completing
+     * or cancelling one of them would push committed below zero.
+     *
+     * Runs once: it does nothing after the ledger has its first row.
+     * Returns how many products were updated.
+     */
+    public static function backfill(): int
+    {
+        if (InventoryAdjustment::count() > 0) {
+            return 0;
+        }
+
+        $held = [];
+
+        $open = Order::whereIn('status', ['pending', 'paid'])
+            ->where(fn ($query) => $query->where('source', '!=', 'pos')->orWhereNull('source'))
+            ->with('items')
+            ->get();
+
+        foreach ($open as $order) {
+            foreach ($order->items as $item) {
+                if ($item->product_id) {
+                    $held[$item->product_id] = ($held[$item->product_id] ?? 0) + (int) $item->quantity;
+                }
+            }
+        }
+
+        $updated = 0;
+
+        foreach (Product::where('track_stock', true)->get() as $product) {
+            $committed = $held[$product->id] ?? 0;
+
+            if ((int) $product->committed !== $committed) {
+                $product->update(['committed' => $committed]);
+                $updated++;
+            }
+        }
+
+        return $updated;
     }
 
     /**
