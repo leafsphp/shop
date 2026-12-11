@@ -1,0 +1,10 @@
+columns:
+  slug: string
+  name: string
+  description:
+    type: text
+    nullable: true
+  permissions: text
+  system:
+    type: boolean
+    default: false

@@ -29,6 +29,9 @@ export function StoreProvider({ children }) {
         return () => clearTimeout(timer);
     }, [notice]);
 
+    // what the signed-in person's role allows; before the first load, show everything
+    const can = useCallback((...permissions) => !meta?.can || permissions.some((permission) => meta.can.includes(permission)), [meta?.can]);
+
     const money = useCallback(
         (amount) =>
             new Intl.NumberFormat(undefined, {
@@ -39,7 +42,7 @@ export function StoreProvider({ children }) {
     );
 
     return (
-        <StoreContext.Provider value={{ meta, refresh, notify, money }}>
+        <StoreContext.Provider value={{ meta, refresh, notify, money, can }}>
             {children}
 
             {notice && (

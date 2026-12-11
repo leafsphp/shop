@@ -64,6 +64,16 @@ class Core
             app()->get('/storefront/callback', $route('CheckoutController@callback'));
             app()->post('/storefront/webhook', $route('CheckoutController@webhook'));
 
+            // staff and roles
+            app()->get('/api/roles', $route('RolesController@index'));
+            app()->post('/api/roles', $route('RolesController@store'));
+            app()->post('/api/roles/{id}', $route('RolesController@update'));
+            app()->delete('/api/roles/{id}', $route('RolesController@destroy'));
+            app()->get('/api/staff', $route('StaffController@index'));
+            app()->post('/api/staff', $route('StaffController@store'));
+            app()->post('/api/staff/{id}', $route('StaffController@update'));
+            app()->delete('/api/staff/{id}', $route('StaffController@destroy'));
+
             // import
             app()->post('/api/import/shopify', $route('ImportController@shopify'));
 

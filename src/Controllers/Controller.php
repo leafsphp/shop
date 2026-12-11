@@ -3,6 +3,7 @@
 namespace Leaf\Shop\Controllers;
 
 use Leaf\Shop\Core;
+use Leaf\Shop\Permissions;
 
 /**
  * Base for every admin API controller: nothing runs for a visitor
@@ -19,6 +20,28 @@ abstract class Controller
         if (!Core::allowed()) {
             response()->exit(['error' => 'Unauthenticated'], 401);
         }
+
+        if (!Permissions::role()) {
+            response()->exit(['error' => 'You have not been given a role in this store yet'], 403);
+        }
+    }
+
+    /**
+     * Turn the request away unless the person's role has one of these permissions.
+     *
+     * This ends the request. response()->json() sends its output and returns
+     * nothing, so a check that only returned it would let the handler carry on.
+     */
+    protected function authorize(string ...$permissions)
+    {
+        if (Permissions::can(...$permissions)) {
+            return null;
+        }
+
+        response()->exit([
+            'error' => 'Your role does not allow this',
+            'needs' => $permissions,
+        ], 403);
     }
 
     protected function notFound(string $what)

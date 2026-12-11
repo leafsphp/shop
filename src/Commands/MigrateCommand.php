@@ -26,6 +26,8 @@ class MigrateCommand extends Command
             }
         }
 
+        \Leaf\Shop\Permissions::seed();
+
         $this->info('Shoply tables are up to date (v' . Core::VERSION . ')');
 
         if (!Core::guarded()) {

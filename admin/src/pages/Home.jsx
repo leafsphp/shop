@@ -102,7 +102,7 @@ function SalesChart({ sales, money }) {
 }
 
 export default function Home() {
-    const { meta, money } = useStore();
+    const { meta, money, can } = useStore();
 
     if (!meta) {
         return (
@@ -154,7 +154,7 @@ export default function Home() {
 
                 <Card flush>
                     <div className="grid divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 [&>*:nth-child(n+3)]:max-lg:border-t">
-                        <Stat label="Total sales" value={money(stats.revenue)} note={`${money(month)} in the last 30 days`} icon={Wallet} />
+                        {can('finance.read') && <Stat label="Total sales" value={money(stats.revenue)} note={`${money(month)} in the last 30 days`} icon={Wallet} />}
                         <Stat label="Products sold" value={stats.sold} note={`${stats.orders} orders in all`} icon={ShoppingCart} />
                         <Stat label="Active products" value={stats.products} note="On your storefront" icon={Package} />
                         <Stat label="Customers" value={stats.customers} note={`${stats.open_orders} open orders`} icon={Users} />
@@ -177,9 +177,11 @@ export default function Home() {
                 )}
 
                 <div className="grid gap-4 lg:grid-cols-5">
-                    <Card title="Revenue over time" text="Paid and completed orders, last 30 days" className="lg:col-span-3">
-                        <SalesChart sales={sales} money={money} />
-                    </Card>
+                    {can('finance.read') && (
+                        <Card title="Revenue over time" text="Paid and completed orders, last 30 days" className="lg:col-span-3">
+                            <SalesChart sales={sales} money={money} />
+                        </Card>
+                    )}
 
                     <Card
                         title="Recent orders"

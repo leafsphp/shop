@@ -11,6 +11,10 @@ class OrdersController extends Controller
 {
     public function index()
     {
+        if ($denied = $this->authorize('orders.read')) {
+            return $denied;
+        }
+
         $status = request()->get('status');
 
         $orders = Order::with('customer')
@@ -24,6 +28,10 @@ class OrdersController extends Controller
 
     public function show($id)
     {
+        if ($denied = $this->authorize('orders.read')) {
+            return $denied;
+        }
+
         $order = $this->find($id);
 
         return $order ? response()->json($order) : $this->notFound('Order');
@@ -34,6 +42,10 @@ class OrdersController extends Controller
      */
     public function store()
     {
+        if ($denied = $this->authorize('orders.write')) {
+            return $denied;
+        }
+
         $order = Orders::place(
             (array) request()->get('customer', false),
             $this->listing(request()->get('items', false)),
@@ -63,10 +75,19 @@ class OrdersController extends Controller
 
     public function paid($id)
     {
+        if ($denied = $this->authorize('orders.write', 'pos.sell')) {
+            return $denied;
+        }
+
         $order = $this->find($id);
 
         if (!$order) {
             return $this->notFound('Order');
+        }
+
+        // the till can take payment for its own sales, and nothing else
+        if ($order->source !== 'pos' && ($denied = $this->authorize('orders.write'))) {
+            return $denied;
         }
 
         if ($order->status !== 'pending') {
@@ -82,6 +103,10 @@ class OrdersController extends Controller
      */
     public function paymentLink($id)
     {
+        if ($denied = $this->authorize('orders.write')) {
+            return $denied;
+        }
+
         $order = $this->find($id);
 
         if (!$order) {
@@ -101,6 +126,10 @@ class OrdersController extends Controller
 
     public function shipping($id)
     {
+        if ($denied = $this->authorize('orders.write')) {
+            return $denied;
+        }
+
         $order = $this->find($id);
 
         if (!$order) {
@@ -123,6 +152,10 @@ class OrdersController extends Controller
 
     public function complete($id)
     {
+        if ($denied = $this->authorize('orders.write')) {
+            return $denied;
+        }
+
         $order = $this->find($id);
 
         if (!$order) {
@@ -142,14 +175,30 @@ class OrdersController extends Controller
 
     public function cancel($id)
     {
+        if ($denied = $this->authorize('orders.write', 'pos.sell')) {
+            return $denied;
+        }
+
         $order = $this->find($id);
 
         if (!$order) {
             return $this->notFound('Order');
         }
 
+        // the till can void a counter sale that has not been paid, and nothing else
+        $voidsOwnSale = $order->source === 'pos' && $order->status === 'pending';
+
+        if (!$voidsOwnSale && ($denied = $this->authorize('orders.write'))) {
+            return $denied;
+        }
+
         if (in_array($order->status, ['completed', 'cancelled'])) {
             return $this->invalid(['status' => "This order is already {$order->status}"]);
+        }
+
+        // cancelling an order that was paid gives the money back
+        if ($order->status === 'paid' && ($denied = $this->authorize('refunds'))) {
+            return $denied;
         }
 
         Orders::cancel($order);

@@ -15,6 +15,7 @@ import PaymentLinks from './pages/PaymentLinks';
 import Pos from './pages/Pos';
 import Invoices from './pages/Invoices';
 import Import from './pages/Import';
+import Team from './pages/Team';
 import { Empty, Page, Button } from './ui';
 
 const routes = [
@@ -24,6 +25,7 @@ const routes = [
     ['/pos', Pos],
     ['/invoices', Invoices],
     ['/import', Import],
+    ['/team', Team],
     ['/products/new', ProductForm],
     ['/products/:id', ProductForm],
     ['/orders', Orders],

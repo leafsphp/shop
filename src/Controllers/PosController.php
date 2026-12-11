@@ -17,6 +17,10 @@ class PosController extends Controller
      */
     public function lookup()
     {
+        if ($denied = $this->authorize('pos.sell', 'products.read')) {
+            return $denied;
+        }
+
         $code = trim((string) request()->get('code', false));
 
         if ($code === '') {
@@ -41,6 +45,10 @@ class PosController extends Controller
      */
     public function sale()
     {
+        if ($denied = $this->authorize('pos.sell')) {
+            return $denied;
+        }
+
         $lines = $this->listing(request()->get('items', false));
         $customer = (array) request()->get('customer', false);
 
