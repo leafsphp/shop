@@ -191,7 +191,7 @@ class Webhooks
         $data = [];
 
         foreach ($payload as $index => $item) {
-            $key = $index === 0 ? $subject : ($subject === 'order' ? 'shipping_update' : 'extra_' . $index);
+            $key = $index === 0 ? $subject : ($subject === 'order' ? 'shipping_update' : ($subject === 'inventory' ? 'product' : 'extra_' . $index));
             $data[$key] = is_object($item) && method_exists($item, 'toArray') ? $item->toArray() : $item;
         }
 

@@ -189,6 +189,35 @@ Shoply reads title, description (HTML turned into text), type as category, SKU, 
 - If a SKU or barcode already belongs to a different product, the product is imported with that field left empty and the report says so.
 - From your own code: `POST /shop/api/import/shopify` with a `file` upload, and `dry_run=1` to preview.
 
+## Inventory history
+
+Every change to a tracked product's stock is a row in a ledger, so you can always see how a number got to where it is. Each row has the date, the activity, who made it (a staff member, "Online Store", "POS" or "Import") and the quantities after the change: unavailable, committed, available and on hand, with the change in brackets, like `(+2) 2`.
+
+| Activity | Committed | Available | On hand |
+| --- | --- | --- | --- |
+| Order created | +n | -n | |
+| Order fulfilled (order completed) | -n | | -n |
+| Order cancelled or refunded | -n | +n | |
+| POS sale | | -n | -n |
+| Manual restock or correction | | +n or -n | +n or -n |
+| CSV import | | to the file's quantity | same |
+
+Orders, POS sales, completing, cancelling and imports write to the ledger by themselves. The product's stock and the ledger cannot disagree, because stock only moves through one service, `Leaf\Shop\Services\Inventory`. Use it in your own code too:
+
+```php
+use Leaf\Shop\Services\Inventory;
+
+Inventory::record($product, 'manual_restock', ['available' => 10], ['note' => 'Supplier delivery']);
+```
+
+On a product page, **Adjust** takes a change (use a minus to remove stock) and a reason, and needs `inventory.adjust`. The product's own history sits underneath. **Settings > Inventory adjustments** shows every adjustment with filters for product, type, person and date.
+
+- `GET /shop/api/inventory` with `product_id`, `activity`, `user`, `from`, `to` and `page`
+- `GET /shop/api/products/{id}/inventory`
+- `POST /shop/api/products/{id}/inventory` with `quantity` and `reason`
+
+Each adjustment fires `inventory.adjusted` with the adjustment and the product, so webhooks (`inventory.*`) carry it. Run `php leaf shop:migrate` after updating: it adds the ledger table and a `committed` column on products. Existing stock counts as available, with no history before the update. Stock held by orders that are still open is counted as committed the first time you migrate.
+
 ## Reacting to orders
 
 The package does not send emails or texts itself. It fires events and your app decides what to do:
@@ -203,7 +232,7 @@ The package does not send emails or texts itself. It fires events and your app d
 });
 ```
 
-Events: `product.created`, `product.updated`, `order.created`, `order.paid`, `order.shipped`, `order.completed`, `order.cancelled`, `order.failed`.
+Events: `product.created`, `product.updated`, `order.created`, `order.paid`, `order.shipped`, `order.completed`, `order.cancelled`, `order.failed`, `inventory.adjusted`.
 
 ## Sending webhooks
 

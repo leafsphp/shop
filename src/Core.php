@@ -65,6 +65,9 @@ class Core
             app()->post('/storefront/webhook', $route('CheckoutController@webhook'));
 
             // staff and roles
+            app()->get('/api/inventory', $route('InventoryController@index'));
+            app()->get('/api/products/{id}/inventory', $route('InventoryController@history'));
+            app()->post('/api/products/{id}/inventory', $route('InventoryController@adjust'));
             app()->get('/api/roles', $route('RolesController@index'));
             app()->post('/api/roles', $route('RolesController@store'));
             app()->post('/api/roles/{id}', $route('RolesController@update'));

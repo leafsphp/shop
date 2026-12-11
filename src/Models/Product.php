@@ -14,6 +14,7 @@ class Product extends Model
         'price',
         'track_stock',
         'stock',
+        'committed',
         'images',
         'variants',
         'physical',
@@ -24,6 +25,7 @@ class Product extends Model
     protected $casts = [
         'price' => 'float',
         'stock' => 'integer',
+        'committed' => 'integer',
         'track_stock' => 'boolean',
         'physical' => 'boolean',
         'is_featured' => 'boolean',

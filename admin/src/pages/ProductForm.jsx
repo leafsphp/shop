@@ -3,6 +3,7 @@ import { ImagePlus, X } from 'lucide-react';
 import { api } from '../api';
 import { Link, navigate } from '../router';
 import { date, useLoad, useStore } from '../store';
+import StockAdjust from './StockAdjust';
 import { Aside, Button, Card, Checkbox, Field, Input, Loading, Page, Status, Textarea } from '../ui';
 
 const blank = {
@@ -73,7 +74,8 @@ export default function ProductForm({ id }) {
 
         const body = new FormData();
 
-        Object.entries(form).forEach(([key, value]) => body.append(key, value));
+        // stock on a saved product only changes through Adjust, which asks for a reason
+        Object.entries(form).forEach(([key, value]) => key === 'stock' && id || body.append(key, value));
         body.append('categories', JSON.stringify(categories));
         body.append('existing_images', JSON.stringify(kept));
         files.forEach((file) => body.append('images[]', file));
@@ -228,7 +230,7 @@ export default function ProductForm({ id }) {
                                 checked={form.track_stock}
                                 onChange={set('track_stock')}
                             />
-                            {form.track_stock && (
+                            {form.track_stock && !product && (
                                 <div className="max-w-xs">
                                     <Field label="In stock">
                                         <Input type="number" min="0" value={form.stock} onChange={set('stock')} />
@@ -238,6 +240,8 @@ export default function ProductForm({ id }) {
                             <Checkbox label="This is a physical product" checked={form.physical} onChange={set('physical')} />
                         </div>
                     </Card>
+
+                    {product && product.track_stock && <StockAdjust product={product} />}
 
                     {product && data.orders.length > 0 && (
                         <Card title="Recent orders" flush>

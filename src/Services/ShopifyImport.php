@@ -4,6 +4,7 @@ namespace Leaf\Shop\Services;
 
 use Leaf\Shop\Models\Category;
 use Leaf\Shop\Models\Product;
+use Leaf\Shop\Services\Inventory;
 
 /**
  * Import products from a Shopify "products_export.csv".
@@ -145,7 +146,16 @@ class ShopifyImport
             }
 
             $product = $existing ?: new Product();
+
+            // stock goes through the ledger so the import shows in the history
+            $stock = (int) ($data['stock'] ?? 0);
+            unset($data['stock']);
+
             $product->fill($data)->save();
+
+            if ($product->track_stock) {
+                Inventory::set($product, $stock, 'csv_import', ['by' => 'Import']);
+            }
 
             $ids = [];
 
