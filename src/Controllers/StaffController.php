@@ -43,8 +43,18 @@ class StaffController extends Controller
 
         // the first person added is the one setting things up, so they must stay an owner
         if (Staff::count() === 0) {
+            Permissions::seed();
+
             $me = Permissions::user();
             $owner = Role::where('slug', 'owner')->first();
+
+            // with nobody identified there is no one to keep as owner, and a team
+            // without an owner locks every person out of the admin
+            if (!$me && (!$owner || $data['role_id'] !== (int) $owner->id)) {
+                return $this->invalid([
+                    'role_id' => 'The first person on the team must be an owner. Shoply cannot tell who is signed in, so set `user` in config/shop.php or add an owner first',
+                ]);
+            }
 
             if ($me && (string) $me['id'] !== $data['user_id'] && $owner) {
                 Staff::create([

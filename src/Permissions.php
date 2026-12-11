@@ -137,8 +137,21 @@ class Permissions
                 'permissions' => $role->slug === 'owner' ? ['*'] : (array) $role->permissions,
             ] : null;
         } catch (\Throwable $e) {
-            // tables not migrated yet: behave as before roles existed
-            return $owner;
+            // tables not migrated yet: behave as before roles existed.
+            // Any other failure gives no access, never more of it.
+            return static::migrated() ? null : $owner;
+        }
+    }
+
+    /**
+     * Has shop:migrate created the staff table?
+     */
+    protected static function migrated(): bool
+    {
+        try {
+            return (new Staff())->getConnection()->getSchemaBuilder()->hasTable('shop_staff');
+        } catch (\Throwable $e) {
+            return true;
         }
     }
 

@@ -75,7 +75,7 @@ class OrdersController extends Controller
 
     public function paid($id)
     {
-        if ($denied = $this->authorize('orders.write')) {
+        if ($denied = $this->authorize('orders.write', 'pos.sell')) {
             return $denied;
         }
 
@@ -83,6 +83,11 @@ class OrdersController extends Controller
 
         if (!$order) {
             return $this->notFound('Order');
+        }
+
+        // the till can take payment for its own sales, and nothing else
+        if ($order->source !== 'pos' && ($denied = $this->authorize('orders.write'))) {
+            return $denied;
         }
 
         if ($order->status !== 'pending') {
@@ -170,7 +175,7 @@ class OrdersController extends Controller
 
     public function cancel($id)
     {
-        if ($denied = $this->authorize('orders.write')) {
+        if ($denied = $this->authorize('orders.write', 'pos.sell')) {
             return $denied;
         }
 
@@ -178,6 +183,13 @@ class OrdersController extends Controller
 
         if (!$order) {
             return $this->notFound('Order');
+        }
+
+        // the till can void a counter sale that has not been paid, and nothing else
+        $voidsOwnSale = $order->source === 'pos' && $order->status === 'pending';
+
+        if (!$voidsOwnSale && ($denied = $this->authorize('orders.write'))) {
+            return $denied;
         }
 
         if (in_array($order->status, ['completed', 'cancelled'])) {

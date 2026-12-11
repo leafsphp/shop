@@ -27,7 +27,10 @@ abstract class Controller
     }
 
     /**
-     * Turn the request away unless the person's role has one of these permissions
+     * Turn the request away unless the person's role has one of these permissions.
+     *
+     * This ends the request. response()->json() sends its output and returns
+     * nothing, so a check that only returned it would let the handler carry on.
      */
     protected function authorize(string ...$permissions)
     {
@@ -35,7 +38,7 @@ abstract class Controller
             return null;
         }
 
-        return response()->json([
+        response()->exit([
             'error' => 'Your role does not allow this',
             'needs' => $permissions,
         ], 403);
