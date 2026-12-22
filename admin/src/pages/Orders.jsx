@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Search, ShoppingBag } from 'lucide-react';
+import { Inbox, Plus, Printer, Search } from 'lucide-react';
+import { base } from '../api';
 import { navigate } from '../router';
 import { date, useLoad, useStore } from '../store';
 import { FulfillmentBadge, PaymentBadge, channel, deliveryMethod, fulfillment, isOpen } from '../status';
-import { Button, Card, Empty, Input, Loading, Page, Table, Tabs, Td, Th } from '../ui';
+import { Button, Card, Empty, Loading, Page, Stats, Table, Td, Th, Toolbar } from '../ui';
 
 // the same views Shopify puts above its orders list
 const views = {
@@ -28,23 +29,45 @@ export default function Orders() {
         );
     }, [orders, view, search]);
 
+    const today = useMemo(() => {
+        const day = new Date().toDateString();
+        const placed = (orders ?? []).filter((order) => new Date(order.created_at.replace(' ', 'T')).toDateString() === day);
+
+        return [
+            { label: 'Orders', value: placed.length },
+            { label: 'Items ordered', value: placed.reduce((sum, order) => sum + (order.items_count ?? 0), 0) },
+            { label: 'Orders to fulfill', value: (orders ?? []).filter(views.unfulfilled.test).length },
+            { label: 'Awaiting payment', value: (orders ?? []).filter(views.unpaid.test).length },
+        ];
+    }, [orders]);
+
+    // the orders on screen that still need packing, capped at what one print run holds
+    const toPrint = shown.filter(views.unfulfilled.test).map((order) => order.id).slice(0, 100);
+
     return (
         <Page
             title="Orders"
             actions={
-                can('orders.write') && (
-                    <Button tone="primary" to="/orders/new">
-                        Create order
-                    </Button>
-                )
+                <>
+                    {toPrint.length > 0 && (
+                        <Button onClick={() => window.open(`${base}/orders/print?ids=${toPrint.join(',')}&print=1`, '_blank', 'noreferrer')}>
+                            <Printer size={14} /> Print {toPrint.length} to fulfill
+                        </Button>
+                    )}
+                    {can('orders.write') && (
+                        <Button tone="primary" to="/orders/new">
+                            <Plus size={15} className="-ml-1" /> Order
+                        </Button>
+                    )}
+                </>
             }
         >
-            <Card flush>
+            <Card bare>
                 {loading ? (
                     <Loading />
                 ) : orders.length === 0 ? (
                     <Empty
-                        icon={ShoppingBag}
+                        icon={Inbox}
                         title="Your orders will show here"
                         text="This is where you'll fulfill orders, collect payments and track order progress."
                         action={
@@ -57,20 +80,14 @@ export default function Orders() {
                     />
                 ) : (
                     <>
-                        <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2">
-                            <Tabs value={view} onChange={setView} options={Object.entries(views).map(([value, { label }]) => ({ value, label }))} />
-                            <div className="relative w-full sm:w-64">
-                                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle" />
-                                <Input
-                                    type="search"
-                                    aria-label="Search orders"
-                                    placeholder="Search orders"
-                                    className="h-7 pl-8"
-                                    value={search}
-                                    onChange={(event) => setSearch(event.target.value)}
-                                />
-                            </div>
-                        </div>
+                        <Stats period="Today" items={today} />
+                        <Toolbar
+                            views={Object.entries(views).map(([value, { label }]) => ({ value, label }))}
+                            view={view}
+                            onView={setView}
+                            search={search}
+                            onSearch={setSearch}
+                        />
                         {shown.length === 0 ? (
                             <Empty icon={Search} title="No orders found" text="Try changing the filters or search term." />
                         ) : (

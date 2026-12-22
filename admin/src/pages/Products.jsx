@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
-import { ImageIcon, Package, Search } from 'lucide-react';
+import { ImageIcon, Plus, Search, Tag } from 'lucide-react';
 import { base } from '../api';
 import { navigate } from '../router';
 import { useLoad, useStore } from '../store';
-import { Badge, Button, Card, Empty, Input, Loading, Page, Status, Table, Tabs, Td, Th } from '../ui';
+import { Badge, Button, Card, Empty, Loading, Page, Stats, Status, Table, Td, Th, Toolbar } from '../ui';
 
 export function Thumb({ src, size = 'size-10' }) {
     return src ? (
-        <img src={src} alt="" className={`${size} shrink-0 rounded-lg object-cover ring-1 ring-black/10`} />
+        <img src={src} alt="" className={`${size} shrink-0 rounded-[10px] object-cover ring-1 ring-black/10`} />
     ) : (
-        <div className={`${size} flex shrink-0 items-center justify-center rounded-lg bg-wash text-neutral-400 ring-1 ring-black/10`}>
+        <div className={`${size} flex shrink-0 items-center justify-center rounded-[10px] bg-wash text-neutral-400`}>
             <ImageIcon size={15} />
         </div>
     );
@@ -36,6 +36,18 @@ export default function Products() {
         [products, status, search],
     );
 
+    const figures = useMemo(() => {
+        const all = products ?? [];
+        const tracked = all.filter((product) => product.track_stock && product.status === 'active');
+
+        return [
+            { label: 'Active products', value: all.filter((product) => product.status === 'active').length },
+            { label: 'Out of stock', value: tracked.filter((product) => product.stock < 1).length },
+            { label: 'Items in stock', value: tracked.reduce((sum, product) => sum + Math.max(product.stock, 0), 0) },
+            { label: 'Items sold', value: all.reduce((sum, product) => sum + (product.units_sold ?? 0), 0) },
+        ];
+    }, [products]);
+
     return (
         <Page
             title="Products"
@@ -47,18 +59,18 @@ export default function Products() {
                         </Button>
                         <Button to="/import">Import</Button>
                         <Button tone="primary" to="/products/new">
-                            Add product
+                            <Plus size={15} className="-ml-1" /> Product
                         </Button>
                     </>
                 )
             }
         >
-            <Card flush>
+            <Card bare>
                 {loading ? (
                     <Loading />
                 ) : products.length === 0 ? (
                     <Empty
-                        icon={Package}
+                        icon={Tag}
                         title="Add your products"
                         text="Start by stocking your store with products your customers will love."
                         action={
@@ -69,28 +81,18 @@ export default function Products() {
                     />
                 ) : (
                     <>
-                        <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2">
-                            <Tabs
-                                value={status}
-                                onChange={setStatus}
-                                options={[
-                                    { value: 'all', label: 'All' },
-                                    { value: 'active', label: 'Active' },
-                                    { value: 'archived', label: 'Archived' },
-                                ]}
-                            />
-                            <div className="relative w-full sm:w-64">
-                                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle" />
-                                <Input
-                                    type="search"
-                                    aria-label="Search products"
-                                    placeholder="Search products"
-                                    className="h-7 pl-8"
-                                    value={search}
-                                    onChange={(event) => setSearch(event.target.value)}
-                                />
-                            </div>
-                        </div>
+                        <Stats period="All time" items={figures} />
+                        <Toolbar
+                            views={[
+                                { value: 'all', label: 'All' },
+                                { value: 'active', label: 'Active' },
+                                { value: 'archived', label: 'Archived' },
+                            ]}
+                            view={status}
+                            onView={setStatus}
+                            search={search}
+                            onSearch={setSearch}
+                        />
 
                         {shown.length === 0 ? (
                             <Empty icon={Search} title="No products found" text="Try changing the filters or search term." />

@@ -4,6 +4,7 @@ namespace Leaf\Shop\Controllers;
 
 use Leaf\Shop\Core;
 use Leaf\Shop\Permissions;
+use Leaf\Shop\Timeline;
 
 /**
  * Base for every admin API controller: nothing runs for a visitor
@@ -24,6 +25,9 @@ abstract class Controller
         if (!Permissions::role()) {
             response()->exit(['error' => 'You have not been given a role in this store yet'], 403);
         }
+
+        // whatever this request does to an order is recorded against this person
+        Timeline::actor(Permissions::actor());
     }
 
     /**

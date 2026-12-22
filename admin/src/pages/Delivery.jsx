@@ -53,7 +53,7 @@ export default function Delivery() {
                 )
             }
         >
-            <Card flush>
+            <Card bare>
                 {loading ? (
                     <Loading />
                 ) : zones.length === 0 ? (

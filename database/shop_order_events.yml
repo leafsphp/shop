@@ -1,0 +1,12 @@
+columns:
+  order_id: integer
+  type: string
+  message:
+    type: text
+    nullable: true
+  detail:
+    type: text
+    nullable: true
+  actor:
+    type: string
+    nullable: true

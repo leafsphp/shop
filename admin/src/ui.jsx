@@ -1,13 +1,13 @@
 import { useEffect } from 'react';
-import { ArrowLeft, X } from 'lucide-react';
-import { Link } from './router';
+import { Calendar, ChevronLeft, ChevronsUpDown, Search, X } from 'lucide-react';
+import { sectionIcon, sectionName } from './nav';
+import { Link, usePath } from './router';
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
 const buttonTones = {
-    primary:
-        'bg-ink bg-[linear-gradient(180deg,rgb(48_48_48/0)_63%,rgb(255_255_255/0.15)_100%)] text-white shadow-button-primary hover:bg-[#1a1a1a] disabled:bg-neutral-300 disabled:bg-none disabled:shadow-none',
-    secondary: 'bg-white text-ink shadow-button hover:bg-hover disabled:text-neutral-400 disabled:shadow-none disabled:bg-black/5',
+    primary: 'bg-[#1a1a1a] text-white shadow-button-primary hover:bg-black disabled:bg-neutral-300 disabled:shadow-none',
+    secondary: 'bg-white text-ink shadow-button hover:bg-wash disabled:text-neutral-400 disabled:shadow-none disabled:bg-black/5',
     accent: 'bg-flame text-ink shadow-button hover:brightness-95',
     plain: 'text-ink hover:bg-black/5',
     danger: 'bg-white text-[#8e1f0b] shadow-button hover:bg-red-50',
@@ -15,7 +15,7 @@ const buttonTones = {
 
 export function Button({ tone = 'secondary', to, href, className, children, ...props }) {
     const classes = cx(
-        'inline-flex h-7 items-center justify-center gap-1 rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition active:translate-y-px',
+        'inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition active:translate-y-px',
         buttonTones[tone],
         className,
     );
@@ -43,30 +43,38 @@ export function Button({ tone = 'secondary', to, href, className, children, ...p
     );
 }
 
-export function Card({ title, text, action, className, flush = false, children }) {
+/**
+ * A bordered card. `bare` drops the border, for a list that sits straight
+ * on the page the way Shopify's index tables do.
+ */
+export function Card({ title, text, action, className, flush = false, bare = false, children }) {
+    if (bare) {
+        return <section className={className}>{children}</section>;
+    }
+
     return (
-        <section className={cx('rounded-xl bg-white shadow-card', className)}>
+        <section className={cx('rounded-[18px] bg-white shadow-card', flush && 'overflow-hidden', className)}>
             {title && (
-                <header className="flex items-start justify-between gap-3 px-4 pt-4">
+                <header className="flex items-start justify-between gap-3 px-5 pt-4">
                     <div>
-                        <h2 className="text-sm font-semibold">{title}</h2>
+                        <h2 className="text-[15px] font-semibold">{title}</h2>
                         {text && <p className="mt-0.5 text-subtle">{text}</p>}
                     </div>
                     {action}
                 </header>
             )}
-            <div className={flush ? '' : 'p-4'}>{children}</div>
+            <div className={flush ? '' : 'p-5'}>{children}</div>
         </section>
     );
 }
 
-/** A card in a side column */
+/** A section in a side column. Sections are parted by a line, not boxed. */
 export function Aside({ title, action, children }) {
     return (
-        <section className="mb-4 rounded-xl bg-white p-4 shadow-card last:mb-0">
+        <section className="mb-5 border-b pb-5 last:mb-0 last:border-0 last:pb-0">
             {title && (
-                <header className="mb-2 flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold">{title}</h2>
+                <header className="mb-2.5 flex items-center justify-between gap-2">
+                    <h2 className="text-[15px] font-semibold">{title}</h2>
                     {action}
                 </header>
             )}
@@ -75,57 +83,133 @@ export function Aside({ title, action, children }) {
     );
 }
 
-export function Page({ title, text, badge, back, actions, narrow = false, children }) {
+/**
+ * A page inside the panel. The header is one quiet line: the section's icon
+ * and the title on the left, the actions on the right. A page with `back`
+ * shows where it sits, as in "Products / Milo 400g".
+ */
+export function Page({ title, text, badge, back, actions, narrow = false, headline = false, children }) {
+    const Icon = sectionIcon(usePath());
+    const parent = back ? sectionName(back) : null;
+
     return (
-        <div className={cx('mx-auto w-full px-4 pb-16 pt-5 sm:px-6', narrow ? 'max-w-[62.375rem]' : 'max-w-[80rem]')}>
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-                <div className="flex min-w-0 items-start gap-2">
+        <div className={cx('mx-auto w-full px-4 pb-16 pt-3.5 sm:px-6', narrow && 'max-w-[68rem]')}>
+            <div className="mb-4 flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <div className="flex min-w-0 items-center gap-2.5">
                     {back && (
                         <Link
                             to={back}
                             aria-label="Back"
-                            className="mt-px flex size-7 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-black/5 hover:text-ink"
+                            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-ink shadow-button hover:bg-wash"
                         >
-                            <ArrowLeft size={18} />
+                            <ChevronLeft size={17} />
                         </Link>
                     )}
-                    <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                            {title && <h1 className="text-xl font-bold tracking-tight">{title}</h1>}
-                            {badge}
-                        </div>
-                        {text && <p className="mt-0.5 text-subtle">{text}</p>}
-                    </div>
+                    {Icon && <Icon size={17} className="shrink-0" />}
+                    {parent && (
+                        <>
+                            <Link to={back} className="hidden shrink-0 font-medium text-subtle hover:text-ink sm:block">
+                                {parent}
+                            </Link>
+                            {!headline && (
+                                <span aria-hidden="true" className="hidden text-black/25 sm:block">
+                                    /
+                                </span>
+                            )}
+                        </>
+                    )}
+                    {title && !headline && <h1 className="truncate text-[15px] font-semibold">{title}</h1>}
+                    {!headline && badge}
                 </div>
                 {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
             </div>
+            {headline && (
+                <div className="mb-5 mt-1 flex flex-wrap items-center gap-3">
+                    <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">{title}</h1>
+                    {badge}
+                </div>
+            )}
+            {text && <p className={cx('mb-5 max-w-3xl text-subtle', headline ? '-mt-3' : '-mt-2')}>{text}</p>}
 
             {children}
         </div>
     );
 }
 
+/** A row of figures above a list, with the period they cover */
+export function Stats({ period, items }) {
+    return (
+        <div className="mb-4 flex flex-wrap items-stretch gap-y-3">
+            <p className="flex items-center gap-2 border-r pr-6 font-medium">
+                <Calendar size={15} /> {period}
+            </p>
+            <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-3 pl-6 lg:grid-cols-4">
+                {items.map((item) => (
+                    <div key={item.label}>
+                        <dt className="truncate text-subtle">{item.label}</dt>
+                        <dd className="mt-0.5 font-semibold tabular-nums">{item.value}</dd>
+                    </div>
+                ))}
+            </dl>
+        </div>
+    );
+}
+
+/** The bar above a list: pick a view, then search within it */
+export function Toolbar({ views, view, onView, search, onSearch, label = 'Search and filter' }) {
+    return (
+        <div className="mb-2.5 flex h-11 items-center gap-1.5 rounded-2xl bg-white pl-2 pr-3.5 shadow-card focus-within:shadow-[0_0_0_2px_var(--color-ink)]">
+            {views && (
+                <label className="relative flex h-8 shrink-0 items-center rounded-lg hover:bg-wash">
+                    <span className="sr-only">View</span>
+                    <select
+                        value={view}
+                        onChange={(event) => onView(event.target.value)}
+                        className="h-8 cursor-pointer appearance-none bg-transparent pl-2.5 pr-7 font-semibold outline-none [field-sizing:content]"
+                    >
+                        {views.map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                    <ChevronsUpDown size={14} className="pointer-events-none absolute right-2" />
+                </label>
+            )}
+            <Search size={16} className="ml-1.5 shrink-0 text-subtle" />
+            <input
+                type="search"
+                aria-label={label}
+                placeholder={label}
+                value={search}
+                onChange={(event) => onSearch(event.target.value)}
+                className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-subtle"
+            />
+        </div>
+    );
+}
+
 const badgeTones = {
-    default: 'bg-black/[0.06] text-[#616161]',
-    success: 'bg-[#b6f48e] text-[#0d4f1a]',
-    info: 'bg-sky-100 text-sky-800',
-    attention: 'bg-[#ffe89a] text-[#4f4700]',
-    warning: 'bg-flame/30 text-[#5e3200]',
-    critical: 'bg-ember/15 text-[#8e1f0b]',
+    default: 'bg-[#f0f0f0] text-ink',
+    success: 'bg-[#a9f08a] text-[#0c4a1c]',
+    info: 'bg-[#a8e4fb] text-[#004e75]',
+    attention: 'bg-[#ffe873] text-[#4a4200]',
+    warning: 'bg-flame text-[#4f2a00]',
+    critical: 'bg-ember/20 text-[#8e1f0b]',
 };
 
 /**
- * A status pill. `progress` draws the small circle Shopify uses to show how
+ * A status label. `progress` draws the small dot Shopify uses to show how
  * far along something is: empty, half or full.
  */
 export function Badge({ tone = 'default', progress, children }) {
     return (
-        <span className={cx('inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium whitespace-nowrap', badgeTones[tone])}>
+        <span className={cx('inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[13px] font-medium whitespace-nowrap', badgeTones[tone])}>
             {progress && (
                 <span
                     aria-hidden="true"
                     className={cx(
-                        'size-2 rounded-full border-[1.5px] border-current',
+                        'size-[7px] rounded-[2.5px] border-[1.5px] border-current',
                         progress === 'complete' && 'bg-current',
                         progress === 'partial' && 'bg-[linear-gradient(to_top,currentColor_50%,transparent_50%)]',
                     )}
@@ -161,12 +245,16 @@ export function Status({ value }) {
 
 /** A message at the top of a page: what happened, and what to do about it */
 export function Banner({ tone = 'warning', title, children }) {
-    const head = { warning: 'bg-flame text-ink', critical: 'bg-ember text-white', info: 'bg-sky-200 text-sky-950' }[tone];
+    const look = { warning: 'bg-flame/15', critical: 'bg-ember/10', info: 'bg-sky-50' }[tone];
+    const dot = { warning: 'bg-flame', critical: 'bg-ember', info: 'bg-sky-400' }[tone];
 
     return (
-        <section role="alert" className="overflow-hidden rounded-xl bg-white shadow-card">
-            <h2 className={cx('px-4 py-2.5 text-[13px] font-semibold', head)}>{title}</h2>
-            <div className="p-4">{children}</div>
+        <section role="alert" className={cx('flex gap-3 rounded-2xl px-4 py-3', look)}>
+            <span aria-hidden="true" className={cx('mt-1.5 size-2 shrink-0 rounded-full', dot)} />
+            <div className="min-w-0">
+                <h2 className="font-semibold">{title}</h2>
+                <div className="mt-0.5 text-ink/80">{children}</div>
+            </div>
         </section>
     );
 }
@@ -174,7 +262,7 @@ export function Banner({ tone = 'warning', title, children }) {
 export function Field({ label, error, hint, children }) {
     return (
         <label className="block">
-            {label && <span className="mb-1 block">{label}</span>}
+            {label && <span className="mb-1.5 block font-medium">{label}</span>}
             {children}
             {hint && !error && <span className="mt-1 block text-[13px] text-subtle">{hint}</span>}
             {error && <span className="mt-1 block text-[13px] text-[#8e1f0b]">{error}</span>}
@@ -183,10 +271,10 @@ export function Field({ label, error, hint, children }) {
 }
 
 const control =
-    'w-full rounded-lg bg-[#fdfdfd] px-3 text-[13px] shadow-[inset_0_0_0_1px_#8a8a8a] outline-none placeholder:text-neutral-400 hover:bg-hover focus:bg-white focus:shadow-[inset_0_0_0_2px_var(--color-ink)]';
+    'w-full rounded-[10px] bg-white px-3 text-sm shadow-[inset_0_0_0_1px_#d0d0d0] outline-none placeholder:text-neutral-400 hover:shadow-[inset_0_0_0_1px_#9a9a9a] focus:shadow-[inset_0_0_0_2px_var(--color-ink)]';
 
 export function Input({ className, ...props }) {
-    return <input className={cx(control, 'h-8', className)} {...props} />;
+    return <input className={cx(control, 'h-9', className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }) {
@@ -195,7 +283,7 @@ export function Textarea({ className, ...props }) {
 
 export function Select({ className, children, ...props }) {
     return (
-        <select className={cx(control, 'h-8', className)} {...props}>
+        <select className={cx(control, 'h-9', className)} {...props}>
             {children}
         </select>
     );
@@ -213,10 +301,27 @@ export function Checkbox({ label, hint, ...props }) {
     );
 }
 
-/** The views above a list: All, Unfulfilled, Unpaid and so on */
+/** An on/off switch with its label to the left */
+export function Toggle({ label, hint, checked, onChange, strong = false }) {
+    return (
+        <label className="flex cursor-pointer items-start justify-between gap-4">
+            <span className="min-w-0">
+                <span className={cx('block', strong && 'text-[15px] font-semibold')}>{label}</span>
+                {hint && <span className="mt-0.5 block text-[13px] text-subtle">{hint}</span>}
+            </span>
+            <input type="checkbox" role="switch" className="peer sr-only" checked={checked} onChange={onChange} />
+            <span
+                aria-hidden="true"
+                className="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-[#d4d4d4] transition peer-checked:bg-[#1a1a1a] peer-focus-visible:ring-2 peer-focus-visible:ring-ink peer-focus-visible:ring-offset-2 after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"
+            />
+        </label>
+    );
+}
+
+/** A choice between a few options, as one segmented control */
 export function Tabs({ value, onChange, options }) {
     return (
-        <div className="flex gap-1 overflow-x-auto" role="tablist">
+        <div className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-wash p-0.5" role="tablist">
             {options.map((option) => (
                 <button
                     key={option.value}
@@ -225,8 +330,8 @@ export function Tabs({ value, onChange, options }) {
                     aria-selected={value === option.value}
                     onClick={() => onChange(option.value)}
                     className={cx(
-                        'h-7 shrink-0 rounded-lg px-3 text-xs',
-                        value === option.value ? 'bg-black/[0.08] font-semibold text-ink' : 'font-medium text-subtle hover:bg-black/5 hover:text-ink',
+                        'h-7 shrink-0 rounded-full px-3 text-[13px]',
+                        value === option.value ? 'bg-white font-semibold text-ink shadow-button' : 'font-medium text-subtle hover:text-ink',
                     )}
                 >
                     {option.label}
@@ -272,27 +377,29 @@ export function Modal({ title, onClose, footer, children }) {
 
     return (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 sm:pt-24">
-            <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-[38.75rem] overflow-hidden rounded-2xl bg-white shadow-2xl">
-                <header className="flex items-center justify-between border-b bg-[#f3f3f3] py-2.5 pl-4 pr-2.5">
-                    <h2 className="text-sm font-semibold">{title}</h2>
+            <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-[38.75rem] overflow-hidden rounded-3xl bg-white shadow-2xl">
+                <header className="flex items-center justify-between pb-1 pl-5 pr-3 pt-3">
+                    <h2 className="text-[15px] font-semibold">{title}</h2>
                     <button
                         type="button"
                         aria-label="Close"
                         onClick={onClose}
-                        className="flex size-7 items-center justify-center rounded-lg text-subtle hover:bg-black/5 hover:text-ink"
+                        className="flex size-8 items-center justify-center rounded-full text-subtle hover:bg-black/5 hover:text-ink"
                     >
                         <X size={17} />
                     </button>
                 </header>
-                <div className="space-y-4 p-4">{children}</div>
-                {footer && <footer className="flex justify-end gap-2 border-t px-4 py-3">{footer}</footer>}
+                <div className="space-y-4 px-5 py-4">{children}</div>
+                {footer && <footer className="flex justify-end gap-2 px-5 pb-4 pt-1">{footer}</footer>}
             </div>
         </div>
     );
 }
 
 export const Th = ({ children, className }) => (
-    <th className={cx('px-3 py-2 text-left text-xs font-semibold whitespace-nowrap text-subtle first:pl-4 last:pr-4', className)}>{children}</th>
+    <th className={cx('bg-wash px-3 py-2.5 text-left text-[13px] font-medium whitespace-nowrap text-ink/75 first:rounded-l-xl first:pl-4 last:rounded-r-xl last:pr-4', className)}>
+        {children}
+    </th>
 );
 
 export const Td = ({ children, className }) => <td className={cx('whitespace-nowrap px-3 py-2.5 first:pl-4 last:pr-4', className)}>{children}</td>;
@@ -300,11 +407,11 @@ export const Td = ({ children, className }) => <td className={cx('whitespace-now
 export function Table({ head, children }) {
     return (
         <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-                <thead className="border-y bg-wash">
+            <table className="w-full border-separate border-spacing-0 [&_tbody_tr:not(:last-child)_td]:border-b">
+                <thead>
                     <tr>{head}</tr>
                 </thead>
-                <tbody className="divide-y">{children}</tbody>
+                <tbody>{children}</tbody>
             </table>
         </div>
     );
@@ -313,7 +420,7 @@ export function Table({ head, children }) {
 /** A quiet round tile behind an icon */
 export function IconTile({ icon: Icon, size = 'size-10' }) {
     return (
-        <span className={cx('flex shrink-0 items-center justify-center rounded-lg bg-wash text-subtle ring-1 ring-black/5', size)}>
+        <span className={cx('flex shrink-0 items-center justify-center rounded-xl bg-wash text-subtle', size)}>
             <Icon size={16} />
         </span>
     );

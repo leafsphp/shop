@@ -14,7 +14,7 @@ export default function Customer({ id }) {
 
     if (loading) {
         return (
-            <Page title="Customer" back="/customers" narrow>
+            <Page title="Customer" back="/customers">
                 <Card flush>
                     <Loading />
                 </Card>
@@ -24,7 +24,7 @@ export default function Customer({ id }) {
 
     if (!customer) {
         return (
-            <Page title="Customer not found" back="/customers" narrow>
+            <Page title="Customer not found" back="/customers">
                 <Card>This customer does not exist.</Card>
             </Page>
         );
@@ -37,9 +37,9 @@ export default function Customer({ id }) {
     return (
         <Page
             title={customer.name}
-            text={[place, `Customer since ${date(customer.created_at)}`].filter(Boolean).join(' · ')}
+            text={place}
             back="/customers"
-            narrow
+            headline
             actions={
                 reachable &&
                 can('orders.write') && (
@@ -49,31 +49,32 @@ export default function Customer({ id }) {
                 )
             }
         >
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <div className="min-w-0 space-y-4 lg:col-span-2">
-                    <Card flush>
-                        <dl className="grid grid-cols-3 divide-x">
+            <div className="grid grid-cols-1 gap-x-14 gap-y-8 pt-1 lg:grid-cols-3">
+                <div className="min-w-0 space-y-8 lg:col-span-2">
+                    <div>
+                        <dl className="grid grid-cols-3 gap-4 px-1 text-[15px]">
                             {[
                                 ['Amount spent', money(spent)],
                                 ['Orders', customer.orders.length],
                                 ['Customer since', date(customer.created_at)],
                             ].map(([label, value]) => (
-                                <div key={label} className="p-4">
+                                <div key={label}>
                                     <dt className="text-subtle">{label}</dt>
-                                    <dd className="mt-1 text-base font-semibold tabular-nums">{value}</dd>
+                                    <dd className="mt-1 font-semibold tabular-nums">{value}</dd>
                                 </div>
                             ))}
                         </dl>
-                    </Card>
+                    </div>
 
-                    <Card title="Orders" flush>
+                    <section>
+                        <h2 className="mb-3 px-1 text-[15px] font-semibold">Orders</h2>
                         {customer.orders.length === 0 ? (
-                            <p className="p-4 text-subtle">This customer hasn't placed any orders.</p>
+                            <p className="px-1 text-subtle">This customer hasn't placed any orders.</p>
                         ) : (
-                            <ul className="mt-2 divide-y border-t">
+                            <ul className="divide-y overflow-hidden rounded-3xl bg-white shadow-card">
                                 {customer.orders.map((order) => (
                                     <li key={order.id}>
-                                        <Link to={`/orders/${order.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-wash">
+                                        <Link to={`/orders/${order.id}`} className="flex items-center gap-3 px-6 py-3.5 text-[15px] hover:bg-wash">
                                             <span className="font-semibold">#{order.id}</span>
                                             <span className="min-w-0 truncate text-subtle">{date(order.created_at)}</span>
                                             <span className="ml-auto flex shrink-0 gap-1.5">
@@ -86,20 +87,20 @@ export default function Customer({ id }) {
                                 ))}
                             </ul>
                         )}
-                    </Card>
+                    </section>
 
-                    <Card title="Timeline" text="Every email and text the store has sent this customer.">
+                    <section>
+                        <h2 className="mb-1 px-1 text-[15px] font-semibold">Timeline</h2>
+                        <p className="mb-4 px-1 text-subtle">Every email and text the store has sent this customer.</p>
                         {!messages?.length ? (
-                            <p className="text-subtle">No messages sent yet.</p>
+                            <p className="px-1 text-subtle">No messages sent yet.</p>
                         ) : (
-                            <ul className="divide-y">
+                            <ul className="space-y-5 px-1">
                                 {messages.map((message) => (
-                                    <li key={message.id} className="flex gap-3 py-3">
-                                        {message.channel === 'sms' ? (
-                                            <MessageSquare size={16} className="mt-0.5 shrink-0 text-subtle" />
-                                        ) : (
-                                            <Mail size={16} className="mt-0.5 shrink-0 text-subtle" />
-                                        )}
+                                    <li key={message.id} className="flex gap-3.5">
+                                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-wash text-subtle">
+                                            {message.channel === 'sms' ? <MessageSquare size={15} /> : <Mail size={15} />}
+                                        </span>
                                         <div className="min-w-0 flex-1">
                                             {message.subject && <p className="font-medium">{message.subject}</p>}
                                             <p className="line-clamp-2 text-subtle">{message.body}</p>
@@ -112,22 +113,17 @@ export default function Customer({ id }) {
                                 ))}
                             </ul>
                         )}
-                    </Card>
+                    </section>
                 </div>
 
-                <div>
-                    <Aside title="Customer">
-                        <div className="space-y-3">
-                            <div>
-                                <h3 className="mb-1 font-semibold">Contact information</h3>
-                                <p className="text-subtle">{customer.email || 'No email provided'}</p>
-                                <p className="text-subtle">{customer.phone || 'No phone number'}</p>
-                            </div>
-                            <div>
-                                <h3 className="mb-1 font-semibold">Default address</h3>
-                                <p className="text-subtle">{place || 'No address provided'}</p>
-                            </div>
-                        </div>
+                <div className="text-[15px] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+                    <Aside title="Contact information">
+                        <p>{customer.email || <span className="text-subtle">No email provided</span>}</p>
+                        <p>{customer.phone || <span className="text-subtle">No phone number</span>}</p>
+                    </Aside>
+
+                    <Aside title="Default address">
+                        <p className={place ? '' : 'text-subtle'}>{place || 'No address provided'}</p>
                     </Aside>
 
                     {customer.notes && (
@@ -171,7 +167,11 @@ function MessageModal({ customer, onClose, onSent }) {
         setErrors({});
 
         try {
-            await api.post(`/customers/${customer.id}/message`, { channel, subject, body });
+            await api.post(`/customers/${customer.id}/message`, {
+                channel,
+                subject,
+                body,
+            });
             notify(channel === 'sms' ? 'Text sent' : 'Email sent');
             onSent();
         } catch (error) {
@@ -213,7 +213,11 @@ function MessageModal({ customer, onClose, onSent }) {
                             <Input value={subject} onChange={(event) => setSubject(event.target.value)} />
                         </Field>
                     )}
-                    <Field label="Message" error={errors.body ?? errors.channel} hint={channel === 'sms' ? `${body.length} characters. One text holds 160.` : undefined}>
+                    <Field
+                        label="Message"
+                        error={errors.body ?? errors.channel}
+                        hint={channel === 'sms' ? `${body.length} characters. One text holds 160.` : undefined}
+                    >
                         <Textarea rows={channel === 'sms' ? 3 : 6} value={body} onChange={(event) => setBody(event.target.value)} />
                     </Field>
                 </>

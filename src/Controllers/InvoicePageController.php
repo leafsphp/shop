@@ -47,6 +47,8 @@ class InvoicePageController
             $pay = '<p class="actions"><a class="button" href="' . $this->e(Payments::link($invoice->order)) . '">Pay online</a></p>';
         }
 
+        $print = request()->get('print', false) ? '<script>window.addEventListener("load", () => window.print());</script>' : '';
+
         $body = <<<HTML
             <header>
                 <div><h1>Invoice $number</h1><p class="muted">$store<br>Issued $issued</p></div>
@@ -61,6 +63,7 @@ class InvoicePageController
             $notes
             $pay
             <p class="actions noprint"><button onclick="window.print()">Print or save as PDF</button></p>
+            $print
             HTML;
 
         return response()->markup($this->wrap('Invoice ' . $invoice->number, $body));

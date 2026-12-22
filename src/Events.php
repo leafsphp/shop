@@ -24,6 +24,7 @@ class Events
             $listener(...$payload);
         }
 
+        Timeline::dispatch($event, $payload);
         Webhooks::dispatch($event, $payload);
         Notifications::dispatch($event, $payload);
         Sms::dispatch($event, $payload);

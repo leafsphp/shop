@@ -50,6 +50,7 @@ class Core
             app()->post('/api/orders/{id}/shipping', $route('OrdersController@shipping'));
             app()->post('/api/orders/{id}/complete', $route('OrdersController@complete'));
             app()->post('/api/orders/{id}/cancel', $route('OrdersController@cancel'));
+            app()->post('/api/orders/{id}/comments', $route('OrdersController@comment'));
 
             app()->get('/api/customers', $route('CustomersController@index'));
             app()->get('/api/customers/{id}', $route('CustomersController@show'));
@@ -113,6 +114,7 @@ class Core
             app()->get('/receipt/{token}', $route('ReceiptPageController@show'));
             app()->get('/track/{token}', $route('TrackPageController@show'));
             app()->get('/labels', $route('LabelsController@index'));
+            app()->get('/orders/print', $route('OrderSheetController@index'));
 
             app()->get('/assets/{file}', $route('AdminController@asset'));
             app()->get('/', $route('AdminController@index'));

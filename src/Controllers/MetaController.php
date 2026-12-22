@@ -45,6 +45,7 @@ class MetaController extends Controller
             ],
             'unguarded' => Core::unguarded(),
             'role' => Permissions::role()['name'] ?? null,
+            'user' => Permissions::actor(),
             'can' => Permissions::granted(),
             'stats' => [
                 'products' => Product::where('status', 'active')->count(),

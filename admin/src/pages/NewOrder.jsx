@@ -66,7 +66,6 @@ export default function NewOrder() {
 
     return (
         <Page
-            narrow
             back="/orders"
             title="Create order"
             text="For a sale made in person, over the phone or in a chat."
@@ -76,7 +75,7 @@ export default function NewOrder() {
                 </Button>
             }
         >
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-3">
                 <div className="min-w-0 space-y-4 lg:col-span-2">
                     <Card title="Products">
                         {loading ? (
@@ -117,7 +116,7 @@ export default function NewOrder() {
                                                             {priceFor(product, line.quantity) < product.price ? ` · ${money(priceFor(product, line.quantity))} each at this quantity` : ''}
                                                         </p>
                                                     </div>
-                                                    <div className="flex items-center overflow-hidden rounded-full shadow-pill">
+                                                    <div className="flex items-center overflow-hidden rounded-full shadow-button">
                                                         <button
                                                             type="button"
                                                             aria-label="One less"
@@ -174,7 +173,7 @@ export default function NewOrder() {
                     </Card>
                 </div>
 
-                <div>
+                <div className="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto">
                     <Aside title="Customer">
                         <div className="space-y-3">
                             <Field label="Name" error={errors.customer}>
