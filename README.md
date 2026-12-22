@@ -135,25 +135,77 @@ A payment link is a page you can share by message or print on a card, for a depo
 
 ## Point of sale
 
-Open Point of sale in the admin to sell at the counter. Click the scan box and scan a barcode with any USB or Bluetooth scanner (they type the code and press Enter), or type a SKU. Each scan adds one to the cart, and the same code again adds another. On phones and tablets with a browser that supports `BarcodeDetector`, a Scan with camera button also appears.
+Open Point of sale in the admin to sell at the counter. Click the scan box and scan a barcode with any USB or Bluetooth scanner (they type the code and press Enter), or type a SKU. Each scan adds one to the cart, and the same code again adds another. For goods with no code on them, type part of the name and pick the product from the list. On phones and tablets with a browser that supports `BarcodeDetector`, a Scan with camera button also appears.
 
 When the cart is right, choose how the customer paid: cash, card terminal or transfer. Shoply never marks a counter sale as paid on its own, because it cannot see your till or terminal. Picking the method is what records the payment and fires `order.paid`.
 
 - Sales do not need a customer. They are filed under a single Walk-in customer, and `source` is `pos`.
 - Stock is checked the same way as online checkout, so you cannot sell more than you have.
 - The method is saved on the order (`payment_provider` is `cash`, `terminal` or `transfer`).
-- From your own code: `GET /shop/api/pos/lookup?code=`, `POST /shop/api/pos/sale` with `items`, then `POST /shop/api/orders/{id}/paid` with `method`.
+- Type what the customer handed over under Cash given and the till shows the change. It is saved on the order and printed on the receipt.
+- Add a customer to a sale with a name and a phone number or email. The sale goes on their record and they get the same messages as an online buyer.
+- After a sale, Print receipt opens a receipt sized for an 80mm receipt printer. It also prints on plain paper. Every order has one at `/shop/receipt/{token}`, and the Receipt button on an order opens it.
+- From your own code: `GET /shop/api/pos/lookup?code=`, `GET /shop/api/pos/search?q=`, `POST /shop/api/pos/sale` with `items` (and an optional `customer`), then `POST /shop/api/orders/{id}/paid` with `method` and an optional `tendered`.
+
+### Barcode labels
+
+A product with no barcode of its own can still be scanned. Give it a SKU (the product form can generate one), then press Print label. Shoply draws a Code 128 barcode of the product's barcode, or of its SKU when it has none, which are the same two codes the till looks up. Print labels on the Products screen prints one for every product in the list.
+
+- Labels are 50 by 30 mm with the name, the code and the price. Print at 100% scale.
+- `/shop/labels?ids=1,2,3&copies=2` from your own code. It needs the `products.read` permission.
+
+## Quantity prices
+
+For wholesale. On a product, under Pricing, add a quantity and a lower price: someone who buys that many or more pays the lower price for each one. A product can have several steps.
+
+| Buys | Pays each |
+| --- | --- |
+| 1 to 5 | 45.00 |
+| 6 to 11 | 42.00 |
+| 12 or more | 40.00 |
+
+- The price is worked out on the server for every kind of order: the storefront, the till, orders made by hand and product payment links.
+- The same product on two lines of an order counts as one quantity.
+- The storefront API returns `price_tiers` on each product (`[{ "min": 6, "price": 42 }]`), so your product page can show them.
+- A quantity price has to start at 2 or more and be lower than the regular price.
+- From your own code: `$product->priceFor(12)`.
+
+## Delivery
+
+An order can be picked up or delivered. Under Settings, Delivery areas, list the places you deliver to and what each costs. The fee is added to the order total and always comes from the area, never from the request.
+
+```js
+// your checkout page
+const { zones } = await fetch('/shop/storefront/delivery').then((response) => response.json());
+
+await fetch('/shop/storefront/checkout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+        customer,
+        items,
+        delivery: { method: 'delivery', zone_id: zones[0].id, address: '12 Ring Rd, Osu' },
+    }),
+});
+```
+
+- `method` is `delivery` or `pickup`. Leave `delivery` out and the order works as it always has.
+- With no delivery areas set up, delivery is free and needs only an address. Once there are areas, a delivery has to name one.
+- On an order, Add update records where it is: preparing, ready for pickup, out for delivery, delivered or failed. Add the rider's name and phone and the customer sees them.
+- Every update is emailed and texted to the customer (see below), and shown on a page they can follow at `/shop/track/{token}`. Copy tracking link on the order gives you the link.
+- Updates fire `order.shipped`, and `order.delivered` when the status is delivered. Both carry the order and the update.
+- From your own code: `POST /shop/api/orders/{id}/shipping` with `status`, `message`, `courier_name`, `courier_phone`, `carrier`, `tracking_id` and `estimated_delivery_date`.
 
 ## Email notifications
 
-Install `leafs/mail` (`composer require leafs/mail`) and configure it as you would for any Leaf app. Shoply then emails the customer when an order is paid, shipped and cancelled, with the items and total in each. Walk-in counter sales have no email address, so nothing is sent for them.
+Install `leafs/mail` (`composer require leafs/mail`) and configure it as you would for any Leaf app. Shoply then emails the customer when an order is paid, on every delivery update and when it is cancelled, with the items and total in each. Walk-in counter sales have no email address, so nothing is sent for them.
 
 ```php
 // config/shop.php
 return [
     'notifications' => [
         'admin' => 'orders@yourstore.com', // also email the owner when an order is paid
-        'events' => ['order.paid', 'order.shipped', 'order.cancelled'],
+        'events' => ['order.paid', 'order.shipped', 'order.delivered', 'order.cancelled'],
         'templates' => [
             'order.paid' => fn ($order) => ['Thanks for your order', '<p>We will pack it today.</p>'],
         ],
@@ -165,6 +217,48 @@ return [
 - A template is a callable that receives the order (and the shipping update for `order.shipped`) and returns `[subject, html]`.
 - `'transport' => fn (array $mail) => ...` hands each email (`subject`, `body`, `recipientEmail`, `recipientName`) to your own code instead of leafs/mail, for a transactional provider or for testing.
 - Mail errors never fail the order. They are collected in `Leaf\Shop\Notifications::$errors`.
+
+## SMS
+
+Shoply texts the customer when an order is paid, on every delivery update and when an order is cancelled. It does not talk to an SMS company itself. You give it a `driver`, a function that sends one text with the provider you use, and you can swap providers by changing only that function:
+
+```php
+// config/shop.php
+return [
+    'sms' => [
+        'driver' => function (array $sms) {
+            // $sms has: to, message, from, event, order
+            $payload = [
+                'to' => $sms['to'],
+                'from' => $sms['from'],
+                'text' => $sms['message'],
+            ];
+
+            $response = fetch()->post('https://api.your-sms-provider.com/send', $payload);
+
+            return $response->status === 200;
+        },
+        'from' => 'MyStore',                // the sender name handed to the driver
+        'admin' => '+233200000000',         // also text the owner when an order is paid
+        'events' => ['order.paid', 'order.shipped', 'order.delivered', 'order.cancelled'],
+        'templates' => [
+            'order.paid' => fn ($order) => "Thanks! Order #{$order->id} is paid.",
+        ],
+    ],
+];
+```
+
+- No driver, no texts. Nothing else in the store depends on it.
+- A driver that returns `false` or throws marks the text as failed. It never fails the order.
+- Customers need a phone number on their record. Numbers are passed to the driver as typed.
+- From your own code: `Leaf\Shop\Sms::send('+233200000000', 'Your order is ready')`.
+
+### Writing to a customer
+
+Open a customer and press Send message to email or text them by hand. The customer page and each order list every message the store sent, with the ones that failed and why. They are kept in `shop_messages`.
+
+- `POST /shop/api/customers/{id}/message` with `channel` (`email` or `sms`), `body`, and a `subject` for email. It needs `orders.write`.
+- `GET /shop/api/messages` with `customer_id` or `order_id`.
 
 ## Invoices
 
@@ -220,7 +314,7 @@ Each adjustment fires `inventory.adjusted` with the adjustment and the product, 
 
 ## Reacting to orders
 
-The package does not send emails or texts itself. It fires events and your app decides what to do:
+Shoply sends its own emails and texts (see Email notifications and SMS). For anything else, it fires events and your app decides what to do:
 
 ```php
 \Leaf\Shop\Events::on('order.created', function ($order) {
@@ -232,7 +326,7 @@ The package does not send emails or texts itself. It fires events and your app d
 });
 ```
 
-Events: `product.created`, `product.updated`, `order.created`, `order.paid`, `order.shipped`, `order.completed`, `order.cancelled`, `order.failed`, `inventory.adjusted`.
+Events: `product.created`, `product.updated`, `order.created`, `order.paid`, `order.shipped`, `order.delivered`, `order.completed`, `order.cancelled`, `order.failed`, `inventory.adjusted`.
 
 ## Sending webhooks
 
