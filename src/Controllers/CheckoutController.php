@@ -110,7 +110,10 @@ class CheckoutController
             return response()->json(['error' => 'Payments are not set up'], 503);
         }
 
-        $provider = request()->headers('X-Paystack-Signature') ? 'paystack' : 'stripe';
+        // Paystack sends `Paystack-Signature`, and the older
+        // `X-Paystack-Signature` for as long as a secret key exists
+        $fromPaystack = request()->headers('Paystack-Signature') || request()->headers('X-Paystack-Signature');
+        $provider = $fromPaystack ? 'paystack' : 'stripe';
         $event = Payments::gateway($provider)->webhook();
 
         if ($event->is('checkout.session.completed') || $event->is('charge.success')) {
