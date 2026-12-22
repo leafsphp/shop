@@ -32,6 +32,13 @@ class MigrateCommand extends Command
             $this->writeln("> Counted the stock held by open orders on <comment>$held</comment> " . ($held === 1 ? 'product' : 'products'));
         }
 
+        // counter sales used to stay open after payment; the customer left with the goods, so close them
+        $closed = \Leaf\Shop\Models\Order::where('source', 'pos')->where('status', 'paid')->update(['status' => 'completed']);
+
+        if ($closed) {
+            $this->writeln("> Closed <comment>$closed</comment> paid counter " . ($closed === 1 ? 'sale' : 'sales'));
+        }
+
         $this->info('Shoply tables are up to date (v' . Core::VERSION . ')');
 
         if (!Core::guarded()) {
