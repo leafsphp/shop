@@ -14,7 +14,7 @@ export default function Customer({ id }) {
 
     if (loading) {
         return (
-            <Page title="Customer" back="/customers" narrow>
+            <Page title="Customer" back="/customers">
                 <Card flush>
                     <Loading />
                 </Card>
@@ -24,7 +24,7 @@ export default function Customer({ id }) {
 
     if (!customer) {
         return (
-            <Page title="Customer not found" back="/customers" narrow>
+            <Page title="Customer not found" back="/customers">
                 <Card>This customer does not exist.</Card>
             </Page>
         );
@@ -39,7 +39,6 @@ export default function Customer({ id }) {
             title={customer.name}
             text={place}
             back="/customers"
-            narrow
             headline
             actions={
                 reachable &&

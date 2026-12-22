@@ -28,7 +28,7 @@ export default function Order({ id }) {
 
     if (loading) {
         return (
-            <Page title={`#${id}`} back="/orders" narrow>
+            <Page title={`#${id}`} back="/orders">
                 <Card flush>
                     <Loading />
                 </Card>
@@ -38,7 +38,7 @@ export default function Order({ id }) {
 
     if (!order) {
         return (
-            <Page title="Order not found" back="/orders" narrow>
+            <Page title="Order not found" back="/orders">
                 <Card>There is no order with this number.</Card>
             </Page>
         );
@@ -125,7 +125,6 @@ export default function Order({ id }) {
 
     return (
         <Page
-            narrow
             back="/orders"
             title={`#${order.id}`}
             badge={

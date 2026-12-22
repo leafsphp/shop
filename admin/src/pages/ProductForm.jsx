@@ -150,7 +150,7 @@ export default function ProductForm({ id }) {
 
     if (id && loading) {
         return (
-            <Page title="Product" back="/products" narrow>
+            <Page title="Product" back="/products">
                 <Card flush>
                     <Loading />
                 </Card>
@@ -160,7 +160,7 @@ export default function ProductForm({ id }) {
 
     if (id && !product) {
         return (
-            <Page title="Product not found" back="/products" narrow>
+            <Page title="Product not found" back="/products">
                 <Card>This product no longer exists.</Card>
             </Page>
         );
@@ -172,7 +172,6 @@ export default function ProductForm({ id }) {
 
     return (
         <Page
-            narrow
             back="/products"
             title={product ? form.name || product.name : 'Add product'}
             badge={product && <Status value={product.status} />}

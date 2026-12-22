@@ -66,7 +66,6 @@ export default function NewOrder() {
 
     return (
         <Page
-            narrow
             back="/orders"
             title="Create order"
             text="For a sale made in person, over the phone or in a chat."
