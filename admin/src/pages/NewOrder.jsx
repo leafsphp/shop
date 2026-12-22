@@ -117,7 +117,7 @@ export default function NewOrder() {
                                                             {priceFor(product, line.quantity) < product.price ? ` · ${money(priceFor(product, line.quantity))} each at this quantity` : ''}
                                                         </p>
                                                     </div>
-                                                    <div className="flex items-center overflow-hidden rounded-full shadow-pill">
+                                                    <div className="flex items-center overflow-hidden rounded-full shadow-button">
                                                         <button
                                                             type="button"
                                                             aria-label="One less"

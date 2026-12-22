@@ -37,9 +37,10 @@ export default function Customer({ id }) {
     return (
         <Page
             title={customer.name}
-            text={[place, `Customer since ${date(customer.created_at)}`].filter(Boolean).join(' · ')}
+            text={place}
             back="/customers"
             narrow
+            headline
             actions={
                 reachable &&
                 can('orders.write') && (
@@ -51,20 +52,20 @@ export default function Customer({ id }) {
         >
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 <div className="min-w-0 space-y-4 lg:col-span-2">
-                    <Card flush>
-                        <dl className="grid grid-cols-3 divide-x">
+                    <div className="pb-2">
+                        <dl className="grid grid-cols-3 gap-4 px-1">
                             {[
                                 ['Amount spent', money(spent)],
                                 ['Orders', customer.orders.length],
                                 ['Customer since', date(customer.created_at)],
                             ].map(([label, value]) => (
-                                <div key={label} className="p-4">
+                                <div key={label}>
                                     <dt className="text-subtle">{label}</dt>
-                                    <dd className="mt-1 text-base font-semibold tabular-nums">{value}</dd>
+                                    <dd className="mt-1 font-semibold tabular-nums">{value}</dd>
                                 </div>
                             ))}
                         </dl>
-                    </Card>
+                    </div>
 
                     <Card title="Orders" flush>
                         {customer.orders.length === 0 ? (

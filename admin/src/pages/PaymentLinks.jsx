@@ -118,7 +118,7 @@ export default function PaymentLinks() {
                 </Card>
             )}
 
-            <Card flush>
+            <Card bare>
                 {loading ? (
                     <Loading />
                 ) : !links?.length ? (

@@ -115,7 +115,7 @@ export default function Invoices() {
                 </Card>
             )}
 
-            <Card flush>
+            <Card bare>
                 {loading ? (
                     <Loading />
                 ) : !invoices?.length ? (

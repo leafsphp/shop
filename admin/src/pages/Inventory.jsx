@@ -71,7 +71,7 @@ export default function Inventory() {
                         action={filtered && <Button onClick={() => setFilters(blank)}>Clear filters</Button>}
                     />
                 ) : (
-                    <Card flush>
+                    <Card bare>
                         <InventoryLedger rows={data.adjustments} activities={data.activities} showProduct />
                         {pages > 1 && (
                             <div className="flex items-center justify-between border-t p-3">

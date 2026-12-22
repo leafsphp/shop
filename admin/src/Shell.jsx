@@ -1,36 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, Home, Menu, Package, ScanLine, Search, Settings, ShoppingBag, Users, X } from 'lucide-react';
+import { ExternalLink, Inbox, Menu, Search, Tag, User, X } from 'lucide-react';
 import { api } from './api';
+import { channels, links, settings } from './nav';
 import { Link, navigate, usePath } from './router';
 import { useStore } from './store';
 import { Banner, cx, initials } from './ui';
-
-// The navigation follows Shopify's admin: the main sections, each with its
-// own sub-pages, then sales channels, with Settings at the bottom.
-const links = [
-    { to: '/', label: 'Home', icon: Home },
-    {
-        to: '/orders',
-        label: 'Orders',
-        icon: ShoppingBag,
-        count: 'open_orders',
-        needs: ['orders.read'],
-        children: [
-            { to: '/invoices', label: 'Invoices', needs: ['finance.read'] },
-            { to: '/payment-links', label: 'Payment links', needs: ['orders.read'] },
-        ],
-    },
-    {
-        to: '/products',
-        label: 'Products',
-        icon: Package,
-        needs: ['products.read'],
-        children: [{ to: '/inventory', label: 'Inventory', needs: ['products.read', 'inventory.adjust'] }],
-    },
-    { to: '/customers', label: 'Customers', icon: Users, needs: ['orders.read'] },
-];
-
-const channels = [{ to: '/pos', label: 'Point of sale', icon: ScanLine, needs: ['pos.sell'] }];
 
 /**
  * Search across products, orders and customers. The lists load the first
@@ -51,9 +25,9 @@ function Finder() {
 
         Promise.all([list('/products'), list('/orders'), list('/customers')]).then(([products, orders, customers]) =>
             setIndex([
-                ...products.map((item) => ({ to: `/products/${item.id}`, label: item.name, extra: `${item.sku ?? ''} ${item.barcode ?? ''}`, kind: 'Product', icon: Package })),
-                ...orders.map((item) => ({ to: `/orders/${item.id}`, label: `#${item.id} ${item.customer?.name ?? ''}`, kind: 'Order', icon: ShoppingBag })),
-                ...customers.map((item) => ({ to: `/customers/${item.id}`, label: item.name, extra: `${item.email ?? ''} ${item.phone ?? ''}`, kind: 'Customer', icon: Users })),
+                ...products.map((item) => ({ to: `/products/${item.id}`, label: item.name, extra: `${item.sku ?? ''} ${item.barcode ?? ''}`, kind: 'Product', icon: Tag })),
+                ...orders.map((item) => ({ to: `/orders/${item.id}`, label: `#${item.id} ${item.customer?.name ?? ''}`, kind: 'Order', icon: Inbox })),
+                ...customers.map((item) => ({ to: `/customers/${item.id}`, label: item.name, extra: `${item.email ?? ''} ${item.phone ?? ''}`, kind: 'Customer', icon: User })),
             ]),
         );
     };
@@ -89,8 +63,8 @@ function Finder() {
     };
 
     return (
-        <div className="relative w-full max-w-xl">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/60" />
+        <div className="relative">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/70" />
             <input
                 ref={input}
                 type="search"
@@ -112,12 +86,12 @@ function Finder() {
                         input.current?.blur();
                     }
                 }}
-                className="h-8 w-full rounded-lg bg-[#303030] pl-9 pr-12 text-[13px] text-white outline-none ring-1 ring-white/20 placeholder:text-white/60 hover:ring-white/40 focus:bg-[#1a1a1a] focus:ring-white/60"
+                className="h-9 w-full rounded-xl bg-white/[0.12] pl-9 pr-10 text-sm text-white outline-none placeholder:text-white/60 hover:bg-white/[0.16] focus:bg-white/[0.16] focus:ring-1 focus:ring-white/40 [&::-webkit-search-cancel-button]:hidden"
             />
-            <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded bg-white/10 px-1.5 font-sans text-[11px] text-white/60">⌘ K</kbd>
+            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-sans text-xs text-white/50">⌘K</kbd>
 
             {open && query.trim() && (
-                <ul className="absolute inset-x-0 top-10 z-50 overflow-hidden rounded-xl bg-white py-1 text-ink shadow-2xl ring-1 ring-black/10">
+                <ul className="absolute inset-x-0 top-11 z-50 overflow-hidden rounded-xl bg-white py-1 text-ink shadow-2xl ring-1 ring-black/10">
                     {results.length === 0 && <li className="px-3 py-2 text-subtle">{index ? 'No results found' : 'Searching'}</li>}
                     {results.map((item) => (
                         <li key={item.to}>
@@ -138,15 +112,23 @@ export default function Shell({ children }) {
     const path = usePath();
     const { meta, can, saveBar } = useStore();
     const [open, setOpen] = useState(false);
+    const panel = useRef(null);
+
+    // the page scrolls inside the panel, so a new page starts at its top
+    useEffect(() => {
+        panel.current?.scrollTo(0, 0);
+    }, [path]);
 
     const at = (to) => (to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`));
     const allowed = (link) => !link.needs || can(...link.needs);
 
     const row = (isActive, child = false) =>
         cx(
-            'flex h-7 items-center gap-2 rounded-lg pr-2 text-[13px]',
-            child ? 'pl-8' : 'pl-2',
-            isActive ? 'bg-white font-semibold text-ink shadow-[0_1px_0_rgb(0_0_0/0.06)]' : 'font-medium text-[#4a4a4a] hover:bg-black/5 hover:text-ink',
+            'flex h-8 items-center gap-2.5 rounded-[10px] pr-2.5 text-sm font-medium',
+            child ? 'pl-[38px]' : 'pl-2.5',
+            isActive
+                ? 'bg-white/[0.13] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]'
+                : cx('hover:bg-white/[0.07] hover:text-white', child ? 'text-white/55' : 'text-white/85'),
         );
 
     const entry = ({ to, label, icon: Icon, count, children: kids = [] }) => {
@@ -156,10 +138,10 @@ export default function Shell({ children }) {
         return (
             <li key={to}>
                 <Link to={to} onClick={() => setOpen(false)} aria-current={at(to) ? 'page' : undefined} className={row(at(to))}>
-                    <Icon size={16} className="shrink-0" />
+                    <Icon size={17} className="shrink-0" />
                     <span className="truncate">{label}</span>
                     {count && meta?.stats?.[count] > 0 && (
-                        <span className="ml-auto rounded-md bg-black/[0.08] px-1.5 text-xs font-medium text-ink">{meta.stats[count]}</span>
+                        <span className="ml-auto rounded-md bg-white/[0.14] px-1.5 text-xs font-medium text-white">{meta.stats[count]}</span>
                     )}
                 </Link>
                 {expanded && shownKids.length > 0 && (
@@ -179,95 +161,111 @@ export default function Shell({ children }) {
 
     const shownChannels = channels.filter(allowed);
 
+    const tile = (
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-flame to-ember text-[11px] font-bold text-white">
+            {initials(meta?.name)}
+        </span>
+    );
+
     return (
-        <div className="min-h-screen pt-14 md:pl-60">
-            <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 bg-frame px-3 md:px-4">
+        <div className="flex h-dvh flex-col bg-frame md:flex-row">
+            <header className="flex h-12 shrink-0 items-center gap-2.5 px-3 md:hidden">
                 <button
                     type="button"
                     aria-label={open ? 'Close menu' : 'Open menu'}
                     aria-expanded={open}
                     onClick={() => setOpen(!open)}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 md:hidden"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10"
                 >
                     {open ? <X size={18} /> : <Menu size={18} />}
                 </button>
-
-                <Link to="/" className="hidden min-w-0 items-center gap-2 md:flex md:w-56">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-flame to-ember text-[11px] font-bold text-white">
-                        {initials(meta?.name)}
-                    </span>
-                    <span className="truncate text-sm font-semibold text-white">{meta?.name}</span>
-                </Link>
-
-                {saveBar ? (
-                    <div className="flex min-w-0 flex-1 items-center justify-between gap-3" role="region" aria-label="Unsaved changes">
-                        <p className="truncate text-sm font-semibold text-white">Unsaved changes</p>
-                        <div className="flex shrink-0 gap-2">
-                            <button
-                                type="button"
-                                onClick={saveBar.onDiscard}
-                                disabled={saveBar.saving}
-                                className="h-7 rounded-lg bg-white/15 px-3 text-xs font-semibold text-white hover:bg-white/25"
-                            >
-                                Discard
-                            </button>
-                            <button
-                                type="button"
-                                onClick={saveBar.onSave}
-                                disabled={saveBar.saving}
-                                className="h-7 rounded-lg bg-white px-3 text-xs font-semibold text-ink hover:bg-neutral-200 disabled:opacity-60"
-                            >
-                                {saveBar.saving ? 'Saving' : 'Save'}
-                            </button>
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        <div className="flex min-w-0 flex-1 justify-center">
-                            <Finder />
-                        </div>
-                        <a
-                            href="/"
-                            className="hidden h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white md:flex md:w-56 md:justify-end"
-                        >
-                            View store <ExternalLink size={14} />
-                        </a>
-                    </>
-                )}
+                {tile}
+                <span className="truncate text-sm font-semibold text-white">{meta?.name}</span>
             </header>
 
             <nav
                 aria-label="Admin"
-                className={cx(
-                    'fixed bottom-0 left-0 top-14 z-30 w-full flex-col overflow-y-auto bg-nav p-3 md:flex md:w-60',
-                    open ? 'flex' : 'hidden',
-                )}
+                className={cx('min-h-0 w-full shrink-0 flex-col overflow-y-auto px-3 pb-3 md:flex md:w-[15.5rem] md:pt-3', open ? 'flex flex-1' : 'hidden')}
             >
-                <ul className="space-y-0.5">{links.filter(allowed).map(entry)}</ul>
+                <div className="mb-3 hidden h-9 items-center justify-between pl-1 md:flex">
+                    <Link to="/" aria-label="Home">
+                        {tile}
+                    </Link>
+                    <a
+                        href="/"
+                        aria-label="View store"
+                        title="View store"
+                        className="flex size-8 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
+                    >
+                        <ExternalLink size={16} />
+                    </a>
+                </div>
+
+                <Finder />
+
+                <ul className="mt-4 space-y-0.5">{links.filter(allowed).map(entry)}</ul>
 
                 {shownChannels.length > 0 && (
                     <>
-                        <p className="mb-1 mt-5 px-2 text-xs font-medium text-subtle">Sales channels</p>
+                        <p className="mb-1.5 mt-6 px-2.5 text-[13px] font-medium text-white/55">Sales channels</p>
                         <ul className="space-y-0.5">{shownChannels.map(entry)}</ul>
                     </>
                 )}
 
-                <ul className="mt-auto space-y-0.5 pt-5">
-                    {can('products.read', 'inventory.adjust', 'staff.manage', 'settings') && entry({ to: '/settings', label: 'Settings', icon: Settings })}
+                <ul className="mt-auto space-y-0.5 pt-6">
+                    {can('products.read', 'inventory.adjust', 'staff.manage', 'settings') && entry(settings)}
+                    <li className="flex h-9 items-center gap-2.5 pl-1.5 pr-2.5">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-white/[0.14] text-[10px] font-bold text-white">
+                            {initials(meta?.name)}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-white/85">{meta?.name}</span>
+                        <span className="shrink-0 text-[11px] text-white/40">v{meta?.version}</span>
+                    </li>
                 </ul>
-                <p className="px-2 pt-2 text-[11px] text-subtle">
-                    {meta?.role ? `${meta.role} · ` : ''}Shoply {meta?.version}
-                </p>
             </nav>
 
-            <main className="min-h-[calc(100vh-3.5rem)]">
+            <main
+                ref={panel}
+                className={cx(
+                    'relative min-h-0 min-w-0 flex-1 overflow-y-auto rounded-t-[20px] bg-white md:my-1.5 md:mr-1.5 md:rounded-[20px]',
+                    open && 'hidden md:block',
+                )}
+            >
+                {saveBar && (
+                    <div className="sticky top-3 z-30 mx-auto mb-1 flex h-0 justify-center px-4">
+                        <div
+                            role="region"
+                            aria-label="Unsaved changes"
+                            className="flex h-11 w-full max-w-md items-center justify-between gap-3 rounded-full bg-frame pl-5 pr-1.5 shadow-xl"
+                        >
+                            <p className="truncate text-sm font-semibold text-white">Unsaved changes</p>
+                            <div className="flex shrink-0 gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={saveBar.onDiscard}
+                                    disabled={saveBar.saving}
+                                    className="h-8 rounded-full bg-white/15 px-3.5 text-[13px] font-semibold text-white hover:bg-white/25"
+                                >
+                                    Discard
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={saveBar.onSave}
+                                    disabled={saveBar.saving}
+                                    className="h-8 rounded-full bg-white px-3.5 text-[13px] font-semibold text-ink hover:bg-neutral-200 disabled:opacity-60"
+                                >
+                                    {saveBar.saving ? 'Saving' : 'Save'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {meta?.unguarded && (
-                    <div className="mx-auto max-w-[80rem] px-4 pt-5 sm:px-6">
+                    <div className="px-4 pt-4 sm:px-6">
                         <Banner title="This admin is open to anyone">
-                            <p>
-                                No guard is set and debug mode is on, so anyone who can reach this app can open the admin. Add a{' '}
-                                <code className="font-mono">guard</code> to <code className="font-mono">config/shop.php</code> before you go live.
-                            </p>
+                            No guard is set and debug mode is on, so anyone who can reach this app can open the admin. Add a{' '}
+                            <code className="font-mono">guard</code> to <code className="font-mono">config/shop.php</code> before you go live.
                         </Banner>
                     </div>
                 )}

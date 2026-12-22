@@ -253,7 +253,7 @@ export default function Order({ id }) {
                         <ol className="space-y-4 border-l-2 border-line pl-5">
                             {timeline.map((event) => (
                                 <li key={event.key} className="relative">
-                                    <span className={`absolute -left-[26px] top-1.5 size-2.5 rounded-full ring-4 ring-canvas ${event.failed ? 'bg-ember' : 'bg-[#8a8a8a]'}`} />
+                                    <span className={`absolute -left-[26px] top-1.5 size-2.5 rounded-full ring-4 ring-white ${event.failed ? 'bg-ember' : 'bg-[#8a8a8a]'}`} />
                                     <div className="flex items-baseline justify-between gap-3">
                                         <p className={event.failed ? 'text-[#8e1f0b]' : ''}>{event.title}</p>
                                         <time className="shrink-0 text-xs text-subtle">{date(event.at, true)}</time>
