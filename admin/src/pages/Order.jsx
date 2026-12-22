@@ -269,7 +269,7 @@ export default function Order({ id }) {
                     </section>
                 </div>
 
-                <div>
+                <div className="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto">
                     <Aside title="Notes">
                         <p className="whitespace-pre-line text-subtle">{order.notes || 'No notes from customer'}</p>
                     </Aside>

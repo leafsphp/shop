@@ -368,7 +368,7 @@ export default function ProductForm({ id }) {
                     )}
                 </div>
 
-                <div>
+                <div className="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto">
                     {product && (
                         <Aside title="Status">
                             <div className="flex items-center justify-between">

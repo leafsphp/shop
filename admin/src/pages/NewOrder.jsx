@@ -174,7 +174,7 @@ export default function NewOrder() {
                     </Card>
                 </div>
 
-                <div>
+                <div className="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto">
                     <Aside title="Customer">
                         <div className="space-y-3">
                             <Field label="Name" error={errors.customer}>
