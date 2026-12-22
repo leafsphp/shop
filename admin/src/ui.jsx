@@ -88,12 +88,12 @@ export function Aside({ title, action, children }) {
  * and the title on the left, the actions on the right. A page with `back`
  * shows where it sits, as in "Products / Milo 400g".
  */
-export function Page({ title, text, badge, back, actions, narrow = false, headline = false, children }) {
+export function Page({ title, text, badge, back, actions, headline = false, children }) {
     const Icon = sectionIcon(usePath());
     const parent = back ? sectionName(back) : null;
 
     return (
-        <div className={cx('mx-auto w-full px-4 pb-16 pt-3.5 sm:px-6', narrow && 'max-w-[68rem]')}>
+        <div className="w-full px-4 pb-16 pt-3.5 sm:px-6">
             <div className="mb-4 flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <div className="flex min-w-0 items-center gap-2.5">
                     {back && (

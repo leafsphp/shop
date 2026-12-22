@@ -40,7 +40,6 @@ export default function Import() {
         <Page
             title="Import from Shopify"
             text="In Shopify, open Products, choose Export, and download the CSV. Upload it here."
-            narrow
         >
             <Card>
                 <input

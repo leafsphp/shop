@@ -41,7 +41,6 @@ export default function Delivery() {
 
     return (
         <Page
-            narrow
             back="/settings"
             title="Shipping and delivery"
             text="Local delivery zones and what each one costs. The rate is added to the order at checkout."

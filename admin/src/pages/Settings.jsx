@@ -14,7 +14,7 @@ export default function Settings() {
     const channels = meta?.channels ?? {};
 
     return (
-        <Page title="Settings" narrow>
+        <Page title="Settings">
             <Card flush>
                 <ul className="divide-y">
                     {links
