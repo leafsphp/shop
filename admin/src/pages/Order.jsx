@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Check, Copy, Mail, Package, PackageCheck, Phone, Printer, ReceiptText, ShoppingCart, Truck } from 'lucide-react';
-import { api } from '../api';
+import { Check, Copy, FileText, Mail, Package, PackageCheck, Phone, Printer, ReceiptText, ShoppingCart, Truck } from 'lucide-react';
+import { api, base } from '../api';
 import { Link } from '../router';
 import { date, useLoad, useStore } from '../store';
 import { FulfillmentBadge, PaymentBadge, channel, deliveryMethod, fulfillment, isOpen, payment } from '../status';
@@ -93,11 +93,12 @@ export default function Order({ id }) {
         }
     };
 
+    // an invoice is issued once and reused, so printing it twice gives the same number
     const invoice = async () => {
         try {
             const issued = await api.post('/invoices', { order_id: id });
 
-            window.open(issued.url, '_blank', 'noreferrer');
+            window.open(`${issued.url}?print=1`, '_blank', 'noreferrer');
         } catch (error) {
             fail(error);
         }
@@ -178,10 +179,17 @@ export default function Order({ id }) {
                             Cancel order
                         </Button>
                     )}
-                    {can('finance.read', 'orders.write') && <Button onClick={invoice}>Invoice</Button>}
-                    {order.receipt_url && (
+                    <Button onClick={() => window.open(`${base}/orders/print?ids=${order.id}&print=1`, '_blank', 'noreferrer')}>
+                        <Printer size={14} /> Print order
+                    </Button>
+                    {can('orders.write') && (
+                        <Button onClick={invoice}>
+                            <FileText size={14} /> {settled ? 'Print invoice' : 'Invoice'}
+                        </Button>
+                    )}
+                    {settled && order.receipt_url && (
                         <Button onClick={() => window.open(`${order.receipt_url}?print=1`, '_blank', 'noreferrer')}>
-                            <Printer size={14} /> Print receipt
+                            <ReceiptText size={14} /> Print receipt
                         </Button>
                     )}
                 </>

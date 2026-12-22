@@ -114,6 +114,7 @@ class Core
             app()->get('/receipt/{token}', $route('ReceiptPageController@show'));
             app()->get('/track/{token}', $route('TrackPageController@show'));
             app()->get('/labels', $route('LabelsController@index'));
+            app()->get('/orders/print', $route('OrderSheetController@index'));
 
             app()->get('/assets/{file}', $route('AdminController@asset'));
             app()->get('/', $route('AdminController@index'));

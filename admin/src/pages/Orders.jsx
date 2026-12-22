@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Inbox, Plus, Search } from 'lucide-react';
+import { Inbox, Plus, Printer, Search } from 'lucide-react';
+import { base } from '../api';
 import { navigate } from '../router';
 import { date, useLoad, useStore } from '../store';
 import { FulfillmentBadge, PaymentBadge, channel, deliveryMethod, fulfillment, isOpen } from '../status';
@@ -40,15 +41,25 @@ export default function Orders() {
         ];
     }, [orders]);
 
+    // the orders on screen that still need packing, capped at what one print run holds
+    const toPrint = shown.filter(views.unfulfilled.test).map((order) => order.id).slice(0, 100);
+
     return (
         <Page
             title="Orders"
             actions={
-                can('orders.write') && (
-                    <Button tone="primary" to="/orders/new">
-                        <Plus size={15} className="-ml-1" /> Order
-                    </Button>
-                )
+                <>
+                    {toPrint.length > 0 && (
+                        <Button onClick={() => window.open(`${base}/orders/print?ids=${toPrint.join(',')}&print=1`, '_blank', 'noreferrer')}>
+                            <Printer size={14} /> Print {toPrint.length} to fulfill
+                        </Button>
+                    )}
+                    {can('orders.write') && (
+                        <Button tone="primary" to="/orders/new">
+                            <Plus size={15} className="-ml-1" /> Order
+                        </Button>
+                    )}
+                </>
             }
         >
             <Card bare>
