@@ -75,7 +75,8 @@ class TrackPageController
         $where = '';
 
         if ($order->fulfilment === 'delivery' && $order->address) {
-            $where = '<p><span class="muted">Delivering to</span><br>' . nl2br($this->e($order->address)) . '</p>';
+            $label = $order->delivery_status === 'delivered' ? 'Delivered to' : 'Delivering to';
+            $where = '<p><span class="muted">' . $label . '</span><br>' . nl2br($this->e($order->address)) . '</p>';
         } elseif ($order->fulfilment === 'pickup') {
             $where = '<p class="muted">You are collecting this order from the store.</p>';
         }

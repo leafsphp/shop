@@ -63,18 +63,23 @@ class LabelsController extends Controller
             return response()->markup($this->wrap('Labels', $body));
         }
 
+        $kept = $this->e(implode(',', $ids));
+
         $body = <<<HTML
-            <div class="noprint bar">
-                <button onclick="window.print()">Print labels</button>
+            <form class="noprint bar" method="get">
+                <button type="button" onclick="window.print()">Print labels</button>
+                <input type="hidden" name="ids" value="$kept">
+                <label>Copies of each <input type="number" name="copies" min="1" max="50" value="$copies" onchange="this.form.submit()"></label>
                 <span class="muted">Each label is 50 by 30 mm. Print at 100% scale so the bars keep their width.</span>
-            </div>
+            </form>
             $note
             <div class="sheet">$labels</div>
             HTML;
 
         $css = <<<CSS
             main { max-width: none; background: none; box-shadow: none; padding: 0; }
-            .bar { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+            .bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+            .bar input[type=number] { width: 4.5rem; padding: .5rem; border: 1px solid #c9c9c2; border-radius: .5rem; font: inherit; }
             .note { color: #8a4b00; }
             .sheet { display: flex; flex-wrap: wrap; gap: 2mm; }
             .label { width: 50mm; height: 30mm; padding: 1.5mm 2mm; background: #fff; border: 1px dashed #c9c9c2; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; break-inside: avoid; }

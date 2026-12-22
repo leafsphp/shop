@@ -231,7 +231,7 @@ class Notifications
             'channel' => 'email',
             'recipient' => $to,
             'subject' => $subject,
-            'body' => trim(preg_replace('/\s+/', ' ', strip_tags(str_replace(['<br>', '</p>', '</tr>'], ' ', $html)))),
+            'body' => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(str_replace(['<br>', '</p>', '</td>'], ' ', $html)), ENT_QUOTES, 'UTF-8'))),
             'status' => $error === null ? 'sent' : 'failed',
             'error' => $error,
             'event' => $context['event'] ?? null,
