@@ -7,11 +7,11 @@ import { Button, Card, Empty, Loading } from '../ui';
 
 function Stat({ label, value, note }) {
     return (
-        <div className="min-w-0">
-            <dt className="truncate text-subtle">{label}</dt>
-            <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+        <div className="min-w-0 text-center">
+            <dt className="truncate text-[13px] text-subtle">{label}</dt>
+            <dd className="mt-1 flex items-baseline justify-center gap-x-1.5 whitespace-nowrap text-[13px]">
                 <span className="font-semibold tabular-nums">{value}</span>
-                {note && <span className="truncate text-[13px] text-subtle">{note}</span>}
+                {note && <span className="text-subtle">{note}</span>}
             </dd>
         </div>
     );
@@ -116,41 +116,42 @@ export default function Home() {
     const month = sales.reduce((sum, day) => sum + day.total, 0);
 
     return (
-        <div className="px-4 pb-16 pt-4 sm:px-6">
-            <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
-                <p className="text-subtle">All time · All channels</p>
-                <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-8 gap-y-3 lg:grid-cols-4">
-                    {can('finance.read') && <Stat label="Total sales" value={money(stats.revenue)} note={`${money(month)} in 30 days`} />}
+        <div className="px-4 pb-24 pt-5 sm:px-6">
+            <div className="relative flex min-h-10 flex-wrap items-start justify-center gap-y-3">
+                <p className="w-full text-center text-[13px] text-subtle lg:absolute lg:left-0 lg:top-0 lg:w-auto">All time · All channels</p>
+                <dl className="flex flex-wrap justify-center gap-x-12 gap-y-3">
+                    {can('finance.read') && <Stat label="Total sales" value={money(stats.revenue)} />}
+                    {can('finance.read') && <Stat label="Last 30 days" value={money(month)} />}
                     <Stat label="Orders" value={stats.orders} note={`${stats.open_orders} open`} />
                     <Stat label="Items sold" value={stats.sold} />
                     <Stat label="Customers" value={stats.customers} />
                 </dl>
             </div>
 
-            <div className="mx-auto max-w-[62rem]">
-                <div className="py-14 text-center sm:py-20">
-                    <h1 className="text-3xl font-semibold tracking-tight sm:text-[2.5rem] sm:leading-[1.15]">
+            <div className="mx-auto max-w-[58rem]">
+                <div className="pb-24 pt-28 text-center sm:pb-28 sm:pt-32">
+                    <h1 className="text-[1.75rem] font-medium leading-[1.2] tracking-tight sm:text-[2.125rem]">
                         {greeting()}
                         <br />
                         Here's what's happening with {meta.name}.
                     </h1>
-                    <div className="mt-7 flex flex-wrap justify-center gap-2">
+                    <div className="mt-8 flex flex-wrap justify-center gap-2.5">
                         {can('orders.write') && (
-                            <Button to="/orders/new" className="h-10 px-5 text-sm">
-                                <Plus size={16} className="-ml-1" /> Order
+                            <Button to="/orders/new" className="h-9 px-4">
+                                <Plus size={15} className="-ml-1" /> Order
                             </Button>
                         )}
                         {can('products.write') && (
-                            <Button tone="primary" to="/products/new" className="h-10 px-5 text-sm">
-                                <Plus size={16} className="-ml-1" /> Product
+                            <Button tone="primary" to="/products/new" className="h-9 px-4">
+                                <Plus size={15} className="-ml-1" /> Product
                             </Button>
                         )}
                     </div>
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-5">
                     {(waiting.length > 0 || low.length > 0) && (
-                        <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid gap-5 sm:grid-cols-2">
                             {waiting.length > 0 && (
                                 <Todo
                                     icon={Inbox}
@@ -183,7 +184,7 @@ export default function Home() {
                         </Card>
                     )}
 
-                    <div className="grid gap-4 lg:grid-cols-5">
+                    <div className="grid gap-5 lg:grid-cols-5">
                         {can('finance.read') && (
                             <Card title="Total sales over time" text="Last 30 days" className="lg:col-span-3">
                                 <SalesChart sales={sales} money={money} />
