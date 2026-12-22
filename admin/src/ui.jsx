@@ -301,6 +301,23 @@ export function Checkbox({ label, hint, ...props }) {
     );
 }
 
+/** An on/off switch with its label to the left */
+export function Toggle({ label, hint, checked, onChange, strong = false }) {
+    return (
+        <label className="flex cursor-pointer items-start justify-between gap-4">
+            <span className="min-w-0">
+                <span className={cx('block', strong && 'text-[15px] font-semibold')}>{label}</span>
+                {hint && <span className="mt-0.5 block text-[13px] text-subtle">{hint}</span>}
+            </span>
+            <input type="checkbox" role="switch" className="peer sr-only" checked={checked} onChange={onChange} />
+            <span
+                aria-hidden="true"
+                className="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-[#d4d4d4] transition peer-checked:bg-[#1a1a1a] peer-focus-visible:ring-2 peer-focus-visible:ring-ink peer-focus-visible:ring-offset-2 after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"
+            />
+        </label>
+    );
+}
+
 /** A choice between a few options, as one segmented control */
 export function Tabs({ value, onChange, options }) {
     return (
