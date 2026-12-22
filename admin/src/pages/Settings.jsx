@@ -4,9 +4,9 @@ import { useStore } from '../store';
 import { Card, Page } from '../ui';
 
 const links = [
-    { to: '/settings/inventory', label: 'Inventory adjustments', text: 'Every change to your stock, with who made it and why.', icon: History, needs: ['products.read', 'inventory.adjust'] },
-    { to: '/settings/delivery', label: 'Delivery areas', text: 'Where you deliver and what each area costs.', icon: MapPin, needs: ['settings'] },
-    { to: '/team', label: 'Team', text: 'Staff, roles and what each role can do.', icon: ShieldCheck, needs: ['staff.manage'] },
+    { to: '/settings/team', label: 'Users and permissions', text: 'Manage what your staff can see or do in your store.', icon: ShieldCheck, needs: ['staff.manage'] },
+    { to: '/settings/delivery', label: 'Shipping and delivery', text: 'Choose where you deliver and how much you charge for it.', icon: MapPin, needs: ['settings'] },
+    { to: '/inventory', label: 'Inventory history', text: 'Every change to your stock, with who made it and why.', icon: History, needs: ['products.read', 'inventory.adjust'] },
 ];
 
 export default function Settings() {
@@ -21,10 +21,10 @@ export default function Settings() {
                         .filter((link) => can(...link.needs))
                         .map(({ to, label, text, icon: Icon }) => (
                             <li key={to}>
-                                <Link to={to} className="flex items-center gap-3 p-4 hover:bg-neutral-50">
+                                <Link to={to} className="flex items-center gap-3 p-4 hover:bg-wash">
                                     <Icon className="size-5 text-subtle" />
                                     <span>
-                                        <span className="block font-medium">{label}</span>
+                                        <span className="block font-semibold">{label}</span>
                                         <span className="block text-subtle">{text}</span>
                                     </span>
                                 </Link>
@@ -33,7 +33,7 @@ export default function Settings() {
                 </ul>
             </Card>
 
-            <Card title="Messages to customers" text="Sent when an order is paid, on every delivery update and when an order is cancelled." className="mt-4">
+            <Card title="Customer notifications" text="Sent when an order is paid, on every delivery update and when an order is cancelled." className="mt-4">
                 <ul className="space-y-3">
                     <li className="flex gap-3">
                         <Mail className="mt-0.5 size-5 shrink-0 text-subtle" />

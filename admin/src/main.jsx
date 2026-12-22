@@ -31,6 +31,8 @@ const routes = [
     ['/team', Team],
     ['/settings', Settings],
     ['/settings/inventory', InventoryAdjustments],
+    ['/inventory', InventoryAdjustments],
+    ['/settings/team', Team],
     ['/settings/delivery', Delivery],
     ['/products/new', ProductForm],
     ['/products/:id', ProductForm],

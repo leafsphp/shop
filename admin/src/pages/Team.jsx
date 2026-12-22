@@ -103,7 +103,7 @@ function Staff() {
                         title="No staff yet"
                         text="Add the people who run your store and give each one a role."
                         action={
-                            <Button tone="accent" onClick={() => start(null)}>
+                            <Button tone="primary" onClick={() => start(null)}>
                                 Add yourself as owner
                             </Button>
                         }
@@ -145,7 +145,7 @@ function Staff() {
 
             {!form && data.staff.length > 0 && (
                 <div className="mt-4">
-                    <Button tone="accent" onClick={() => start(null)}>
+                    <Button tone="primary" onClick={() => start(null)}>
                         Add a person
                     </Button>
                 </div>
@@ -268,7 +268,7 @@ function Roles() {
 
             {!form && (
                 <div className="mt-4">
-                    <Button tone="accent" onClick={() => { setErrors({}); setForm({ ...blankRole }); }}>
+                    <Button tone="primary" onClick={() => { setErrors({}); setForm({ ...blankRole }); }}>
                         New role
                     </Button>
                 </div>
@@ -281,7 +281,7 @@ export default function Team() {
     const [tab, setTab] = useState('staff');
 
     return (
-        <Page title="Team" text="Decide who can do what. Each person gets a role, and a role is a set of permissions.">
+        <Page title="Users and permissions" text="Manage what your staff can see or do in your store. Each person gets a role, and a role is a set of permissions." back="/settings" narrow>
             <div className="mb-4 flex gap-2">
                 <Button tone={tab === 'staff' ? 'primary' : 'secondary'} onClick={() => setTab('staff')}>
                     Staff

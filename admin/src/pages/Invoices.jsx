@@ -59,7 +59,7 @@ export default function Invoices() {
             text="Invoices for orders and one-off jobs. Each has a page you can share, print or save as PDF."
             actions={
                 !creating && (
-                    <Button tone="accent" onClick={() => setCreating(true)}>
+                    <Button tone="primary" onClick={() => setCreating(true)}>
                         New invoice
                     </Button>
                 )
@@ -91,7 +91,7 @@ export default function Invoices() {
                                 </Button>
                             </div>
                         ))}
-                        {errors.items && <p className="text-[13px] text-ember">{errors.items}</p>}
+                        {errors.items && <p className="text-[13px] text-[#8e1f0b]">{errors.items}</p>}
                         <Button onClick={() => setForm({ ...form, items: [...form.items, { name: '', quantity: 1, amount: '' }] })}>
                             <Plus size={14} /> Add line
                         </Button>

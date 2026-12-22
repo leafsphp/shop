@@ -8,6 +8,8 @@ export const useStore = () => useContext(StoreContext);
 export function StoreProvider({ children }) {
     const [meta, setMeta] = useState(null);
     const [notice, setNotice] = useState(null);
+    // a form with unsaved changes takes over the top bar: Discard and Save
+    const [saveBar, setSaveBar] = useState(null);
 
     const refresh = useCallback(() => api.get('/meta').then(setMeta), []);
 
@@ -42,14 +44,14 @@ export function StoreProvider({ children }) {
     );
 
     return (
-        <StoreContext.Provider value={{ meta, refresh, notify, money, can }}>
+        <StoreContext.Provider value={{ meta, refresh, notify, money, can, saveBar, setSaveBar }}>
             {children}
 
             {notice && (
                 <div
                     role="status"
-                    className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg px-4 py-2.5 text-[13px] font-medium text-white shadow-lg ${
-                        notice.tone === 'error' ? 'bg-red-700' : 'bg-ink'
+                    className={`fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-lg px-4 py-2.5 text-[13px] font-medium text-white shadow-lg ${
+                        notice.tone === 'error' ? 'bg-[#8e1f0b]' : 'bg-[#1a1a1a]'
                     }`}
                 >
                     {notice.message}

@@ -175,6 +175,11 @@ class OrdersController extends Controller
 
         Events::fire($status === 'delivered' ? 'order.delivered' : 'order.shipped', $order, $update);
 
+        // a paid order that has arrived is done
+        if ($status === 'delivered' && $order->status === 'paid') {
+            Orders::complete($order);
+        }
+
         return response()->json($this->find($id), 201);
     }
 
@@ -194,17 +199,9 @@ class OrdersController extends Controller
             return $this->invalid(['status' => "A {$order->status} order cannot be completed"]);
         }
 
-        $wasOpen = $order->status !== 'completed';
+        Orders::complete($order);
 
-        $order->update(['status' => 'completed']);
-
-        if ($order->status === 'completed' && $wasOpen) {
-            Inventory::fulfil($order);
-        }
-
-        Events::fire('order.completed', $order);
-
-        return response()->json($order);
+        return response()->json($this->find($id));
     }
 
     public function cancel($id)

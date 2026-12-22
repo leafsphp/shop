@@ -1,20 +1,21 @@
 import { useEffect } from 'react';
-import { Check, ChevronLeft, CircleDashed, Clock, Home, Package, Settings, ShoppingBag, Users, X } from 'lucide-react';
-import { Link, usePath } from './router';
+import { ArrowLeft, X } from 'lucide-react';
+import { Link } from './router';
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
 const buttonTones = {
-    primary: 'bg-ink text-white shadow-pill hover:bg-black disabled:bg-neutral-400',
-    secondary: 'bg-white text-ink shadow-pill hover:bg-hover disabled:text-neutral-400',
-    accent: 'bg-flame text-ink shadow-pill hover:brightness-95',
+    primary:
+        'bg-ink bg-[linear-gradient(180deg,rgb(48_48_48/0)_63%,rgb(255_255_255/0.15)_100%)] text-white shadow-button-primary hover:bg-[#1a1a1a] disabled:bg-neutral-300 disabled:bg-none disabled:shadow-none',
+    secondary: 'bg-white text-ink shadow-button hover:bg-hover disabled:text-neutral-400 disabled:shadow-none disabled:bg-black/5',
+    accent: 'bg-flame text-ink shadow-button hover:brightness-95',
     plain: 'text-ink hover:bg-black/5',
-    danger: 'bg-white text-ember shadow-pill hover:bg-red-50',
+    danger: 'bg-white text-[#8e1f0b] shadow-button hover:bg-red-50',
 };
 
 export function Button({ tone = 'secondary', to, href, className, children, ...props }) {
     const classes = cx(
-        'inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition',
+        'inline-flex h-7 items-center justify-center gap-1 rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition active:translate-y-px',
         buttonTones[tone],
         className,
     );
@@ -46,58 +47,55 @@ export function Card({ title, text, action, className, flush = false, children }
     return (
         <section className={cx('rounded-xl bg-white shadow-card', className)}>
             {title && (
-                <header className="flex items-start justify-between gap-3 px-5 pt-5">
+                <header className="flex items-start justify-between gap-3 px-4 pt-4">
                     <div>
-                        <h2 className="font-semibold">{title}</h2>
+                        <h2 className="text-sm font-semibold">{title}</h2>
                         {text && <p className="mt-0.5 text-subtle">{text}</p>}
                     </div>
                     {action}
                 </header>
             )}
-            <div className={flush ? '' : 'p-5'}>{children}</div>
+            <div className={flush ? '' : 'p-4'}>{children}</div>
         </section>
     );
 }
 
 /** A card in a side column */
-export function Aside({ title, children }) {
+export function Aside({ title, action, children }) {
     return (
-        <section className="mb-4 rounded-xl bg-white p-5 shadow-card last:mb-0">
-            {title && <h2 className="mb-3 font-semibold">{title}</h2>}
+        <section className="mb-4 rounded-xl bg-white p-4 shadow-card last:mb-0">
+            {title && (
+                <header className="mb-2 flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-semibold">{title}</h2>
+                    {action}
+                </header>
+            )}
             {children}
         </section>
     );
 }
 
-const sections = {
-    orders: { label: 'Orders', icon: ShoppingBag },
-    products: { label: 'Products', icon: Package },
-    customers: { label: 'Customers', icon: Users },
-    settings: { label: 'Settings', icon: Settings },
-};
-
 export function Page({ title, text, badge, back, actions, narrow = false, children }) {
-    const path = usePath();
-    const section = sections[path.split('/')[1]] ?? { label: 'Home', icon: Home };
-    const Icon = section.icon;
-
     return (
-        <div className={cx('mx-auto w-full px-4 pb-16 pt-6 sm:px-8', narrow ? 'max-w-5xl' : 'max-w-6xl')}>
-            {back && (
-                <Link to={back} className="mb-3 inline-flex items-center gap-1.5 font-medium text-subtle hover:text-ink">
-                    <ChevronLeft size={15} />
-                    <Icon size={15} />
-                    {section.label}
-                </Link>
-            )}
-
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        {title && <h1 className="text-2xl font-bold tracking-tight">{title}</h1>}
-                        {badge}
+        <div className={cx('mx-auto w-full px-4 pb-16 pt-5 sm:px-6', narrow ? 'max-w-[62.375rem]' : 'max-w-[80rem]')}>
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-2">
+                    {back && (
+                        <Link
+                            to={back}
+                            aria-label="Back"
+                            className="mt-px flex size-7 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-black/5 hover:text-ink"
+                        >
+                            <ArrowLeft size={18} />
+                        </Link>
+                    )}
+                    <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {title && <h1 className="text-xl font-bold tracking-tight">{title}</h1>}
+                            {badge}
+                        </div>
+                        {text && <p className="mt-0.5 text-subtle">{text}</p>}
                     </div>
-                    {text && <p className="mt-0.5 text-subtle">{text}</p>}
                 </div>
                 {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
             </div>
@@ -107,52 +105,97 @@ export function Page({ title, text, badge, back, actions, narrow = false, childr
     );
 }
 
+const badgeTones = {
+    default: 'bg-black/[0.06] text-[#616161]',
+    success: 'bg-[#b6f48e] text-[#0d4f1a]',
+    info: 'bg-sky-100 text-sky-800',
+    attention: 'bg-[#ffe89a] text-[#4f4700]',
+    warning: 'bg-flame/30 text-[#5e3200]',
+    critical: 'bg-ember/15 text-[#8e1f0b]',
+};
+
+/**
+ * A status pill. `progress` draws the small circle Shopify uses to show how
+ * far along something is: empty, half or full.
+ */
+export function Badge({ tone = 'default', progress, children }) {
+    return (
+        <span className={cx('inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium whitespace-nowrap', badgeTones[tone])}>
+            {progress && (
+                <span
+                    aria-hidden="true"
+                    className={cx(
+                        'size-2 rounded-full border-[1.5px] border-current',
+                        progress === 'complete' && 'bg-current',
+                        progress === 'partial' && 'bg-[linear-gradient(to_top,currentColor_50%,transparent_50%)]',
+                    )}
+                />
+            )}
+            {children}
+        </span>
+    );
+}
+
 const statuses = {
-    active: { tone: 'bg-[#b6f48e] text-[#0d4f1a]' },
-    archived: { tone: 'bg-neutral-200 text-neutral-700' },
-    pending: { tone: 'bg-flame/20 text-[#9a5300]', icon: Clock },
-    paid: { tone: 'bg-sky-100 text-sky-800', icon: Check },
-    completed: { tone: 'bg-[#b6f48e] text-[#0d4f1a]', icon: Check },
-    cancelled: { tone: 'bg-neutral-200 text-neutral-700', icon: X },
-    failed: { tone: 'bg-ember/15 text-[#a3221e]', icon: CircleDashed },
+    active: { tone: 'success', label: 'Active' },
+    archived: { tone: 'default', label: 'Archived' },
+    paused: { tone: 'default', label: 'Paused' },
+    unpaid: { tone: 'warning', label: 'Payment pending', progress: 'incomplete' },
+    pending: { tone: 'warning', label: 'Payment pending', progress: 'incomplete' },
+    paid: { tone: 'default', label: 'Paid', progress: 'complete' },
+    completed: { tone: 'default', label: 'Fulfilled', progress: 'complete' },
+    cancelled: { tone: 'default', label: 'Canceled' },
+    failed: { tone: 'critical', label: 'Payment failed' },
+    sent: { tone: 'default', label: 'Sent' },
 };
 
 export function Status({ value }) {
-    const { tone, icon: Icon } = statuses[value] ?? statuses.archived;
+    const { tone, label, progress } = statuses[value] ?? { tone: 'default', label: value ? value[0].toUpperCase() + value.slice(1) : '' };
 
     return (
-        <span className={cx('inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[13px] font-medium', tone)}>
-            {Icon && <Icon size={12} strokeWidth={2.5} />}
-            {value?.[0]?.toUpperCase() + value?.slice(1)}
-        </span>
+        <Badge tone={tone} progress={progress}>
+            {label}
+        </Badge>
+    );
+}
+
+/** A message at the top of a page: what happened, and what to do about it */
+export function Banner({ tone = 'warning', title, children }) {
+    const head = { warning: 'bg-flame text-ink', critical: 'bg-ember text-white', info: 'bg-sky-200 text-sky-950' }[tone];
+
+    return (
+        <section role="alert" className="overflow-hidden rounded-xl bg-white shadow-card">
+            <h2 className={cx('px-4 py-2.5 text-[13px] font-semibold', head)}>{title}</h2>
+            <div className="p-4">{children}</div>
+        </section>
     );
 }
 
 export function Field({ label, error, hint, children }) {
     return (
         <label className="block">
-            {label && <span className="mb-1.5 block font-medium">{label}</span>}
+            {label && <span className="mb-1 block">{label}</span>}
             {children}
             {hint && !error && <span className="mt-1 block text-[13px] text-subtle">{hint}</span>}
-            {error && <span className="mt-1 block text-[13px] text-ember">{error}</span>}
+            {error && <span className="mt-1 block text-[13px] text-[#8e1f0b]">{error}</span>}
         </label>
     );
 }
 
 const control =
-    'w-full rounded-lg bg-white px-3 text-[13px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.14),0_1px_1px_rgb(0_0_0/0.04)] outline-none placeholder:text-neutral-400 focus:shadow-[inset_0_0_0_2px_var(--color-ink)]';
+    'w-full rounded-lg bg-[#fdfdfd] px-3 text-[13px] shadow-[inset_0_0_0_1px_#8a8a8a] outline-none placeholder:text-neutral-400 hover:bg-hover focus:bg-white focus:shadow-[inset_0_0_0_2px_var(--color-ink)]';
 
 export function Input({ className, ...props }) {
-    return <input className={cx(control, 'h-9', className)} {...props} />;
+    return <input className={cx(control, 'h-8', className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }) {
-    return <textarea className={cx(control, 'py-2.5', className)} {...props} />;
+    return <textarea className={cx(control, 'py-2', className)} {...props} />;
 }
 
 export function Select({ className, children, ...props }) {
     return (
-        <select className={cx(control, 'h-9', className)} {...props}>
+        <select className={cx(control, 'h-8', className)} {...props}>
             {children}
         </select>
     );
@@ -160,7 +203,7 @@ export function Select({ className, children, ...props }) {
 
 export function Checkbox({ label, hint, ...props }) {
     return (
-        <label className="flex items-start gap-2.5">
+        <label className="flex items-start gap-2">
             <input type="checkbox" className="mt-0.5 size-4 rounded accent-ink" {...props} />
             <span>
                 <span className="block">{label}</span>
@@ -170,6 +213,7 @@ export function Checkbox({ label, hint, ...props }) {
     );
 }
 
+/** The views above a list: All, Unfulfilled, Unpaid and so on */
 export function Tabs({ value, onChange, options }) {
     return (
         <div className="flex gap-1 overflow-x-auto" role="tablist">
@@ -181,8 +225,8 @@ export function Tabs({ value, onChange, options }) {
                     aria-selected={value === option.value}
                     onClick={() => onChange(option.value)}
                     className={cx(
-                        'h-8 shrink-0 rounded-full px-3.5 font-medium',
-                        value === option.value ? 'bg-ink text-white' : 'text-subtle hover:bg-wash',
+                        'h-7 shrink-0 rounded-lg px-3 text-xs',
+                        value === option.value ? 'bg-black/[0.08] font-semibold text-ink' : 'font-medium text-subtle hover:bg-black/5 hover:text-ink',
                     )}
                 >
                     {option.label}
@@ -194,24 +238,24 @@ export function Tabs({ value, onChange, options }) {
 
 export function Empty({ icon: Icon, title, text, action }) {
     return (
-        <div className="flex flex-col items-center px-6 py-16 text-center">
+        <div className="flex flex-col items-center px-6 py-14 text-center">
             {Icon && (
-                <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-ink text-flame">
-                    <Icon size={22} />
+                <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-wash text-subtle ring-1 ring-black/5">
+                    <Icon size={24} />
                 </div>
             )}
-            <h3 className="text-lg font-bold tracking-tight">{title}</h3>
+            <h3 className="text-base font-semibold">{title}</h3>
             {text && <p className="mt-1 max-w-sm text-subtle">{text}</p>}
-            {action && <div className="mt-5">{action}</div>}
+            {action && <div className="mt-4">{action}</div>}
         </div>
     );
 }
 
 export function Loading() {
     return (
-        <div className="space-y-3 p-5" aria-busy="true">
+        <div className="space-y-3 p-4" aria-busy="true">
             {[0, 1, 2].map((row) => (
-                <div key={row} className="h-10 animate-pulse rounded-xl bg-wash" />
+                <div key={row} className="h-9 animate-pulse rounded-lg bg-wash" />
             ))}
         </div>
     );
@@ -227,39 +271,37 @@ export function Modal({ title, onClose, footer, children }) {
     }, [onClose]);
 
     return (
-        <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:pt-24">
-            <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
-                <header className="flex items-center justify-between px-5 pt-5">
-                    <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 sm:pt-24">
+            <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-[38.75rem] overflow-hidden rounded-2xl bg-white shadow-2xl">
+                <header className="flex items-center justify-between border-b bg-[#f3f3f3] py-2.5 pl-4 pr-2.5">
+                    <h2 className="text-sm font-semibold">{title}</h2>
                     <button
                         type="button"
                         aria-label="Close"
                         onClick={onClose}
-                        className="flex size-8 items-center justify-center rounded-full text-subtle hover:bg-black/5"
+                        className="flex size-7 items-center justify-center rounded-lg text-subtle hover:bg-black/5 hover:text-ink"
                     >
                         <X size={17} />
                     </button>
                 </header>
-                <div className="space-y-4 p-5">{children}</div>
-                {footer && <footer className="flex justify-end gap-2 px-5 pb-5">{footer}</footer>}
+                <div className="space-y-4 p-4">{children}</div>
+                {footer && <footer className="flex justify-end gap-2 border-t px-4 py-3">{footer}</footer>}
             </div>
         </div>
     );
 }
 
 export const Th = ({ children, className }) => (
-    <th className={cx('px-4 py-2.5 text-left font-medium text-subtle first:rounded-l-xl last:rounded-r-xl', className)}>
-        {children}
-    </th>
+    <th className={cx('px-3 py-2 text-left text-xs font-semibold whitespace-nowrap text-subtle first:pl-4 last:pr-4', className)}>{children}</th>
 );
 
-export const Td = ({ children, className }) => <td className={cx('whitespace-nowrap px-4 py-3', className)}>{children}</td>;
+export const Td = ({ children, className }) => <td className={cx('whitespace-nowrap px-3 py-2.5 first:pl-4 last:pr-4', className)}>{children}</td>;
 
 export function Table({ head, children }) {
     return (
-        <div className="overflow-x-auto px-2 pb-2">
+        <div className="overflow-x-auto">
             <table className="w-full border-collapse">
-                <thead className="bg-wash">
+                <thead className="border-y bg-wash">
                     <tr>{head}</tr>
                 </thead>
                 <tbody className="divide-y">{children}</tbody>
@@ -268,11 +310,11 @@ export function Table({ head, children }) {
     );
 }
 
-/** The dark tile with an orange icon from the original dashboard */
+/** A quiet round tile behind an icon */
 export function IconTile({ icon: Icon, size = 'size-10' }) {
     return (
-        <span className={cx('flex shrink-0 items-center justify-center rounded-xl bg-ink text-flame', size)}>
-            <Icon size={18} />
+        <span className={cx('flex shrink-0 items-center justify-center rounded-lg bg-wash text-subtle ring-1 ring-black/5', size)}>
+            <Icon size={16} />
         </span>
     );
 }
@@ -285,11 +327,26 @@ export const initials = (name = '') =>
         .join('')
         .toUpperCase();
 
-export function Avatar({ name }) {
+export function Avatar({ name, size = 'size-8' }) {
     return (
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-flame/15 text-[13px] font-semibold text-[#b86400] ring-1 ring-flame/30">
+        <span className={cx('flex shrink-0 items-center justify-center rounded-lg bg-flame/20 text-xs font-semibold text-[#8a4b00]', size)}>
             {initials(name)}
         </span>
+    );
+}
+
+/** Label and value rows, as in an order's payment summary */
+export function Rows({ children }) {
+    return <dl className="space-y-2">{children}</dl>;
+}
+
+export function Row({ label, note, strong = false, children }) {
+    return (
+        <div className={cx('grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-baseline gap-3', strong && 'font-semibold')}>
+            <dt>{label}</dt>
+            <dd className="truncate text-subtle">{note}</dd>
+            <dd className="text-right tabular-nums">{children}</dd>
+        </div>
     );
 }
 

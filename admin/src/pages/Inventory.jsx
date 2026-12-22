@@ -25,7 +25,7 @@ export default function Inventory() {
     const filtered = Object.values(filters).some(Boolean);
 
     return (
-        <Page title="Inventory adjustments" text="Every change to your stock, from orders, the till and your team." back="/settings">
+        <Page title="Inventory" text="Adjustment history: every change to your stock, from orders, the point of sale and your staff.">
             <Card>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <Field label="Product">

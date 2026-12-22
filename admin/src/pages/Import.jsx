@@ -86,7 +86,7 @@ export default function Import() {
                         )}
                     </ul>
                     {report.errors.length > 0 && (
-                        <ul className="mt-4 space-y-1 text-ember">
+                        <ul className="mt-4 space-y-1 text-[#8e1f0b]">
                             {report.errors.map((message) => (
                                 <li key={message}>{message}</li>
                             ))}

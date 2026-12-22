@@ -3,7 +3,8 @@ import { Mail, MessageSquare, Send } from 'lucide-react';
 import { api } from '../api';
 import { Link } from '../router';
 import { date, useLoad, useStore } from '../store';
-import { Aside, Button, Card, Field, Input, Loading, Modal, Page, Status, Tabs, Textarea } from '../ui';
+import { FulfillmentBadge, PaymentBadge } from '../status';
+import { Aside, Button, Card, Field, Input, Loading, Modal, Page, Tabs, Textarea } from '../ui';
 
 export default function Customer({ id }) {
     const { money, can } = useStore();
@@ -31,11 +32,12 @@ export default function Customer({ id }) {
 
     const place = [customer.address, customer.city, customer.country].filter(Boolean).join(', ');
     const reachable = customer.email || customer.phone;
+    const spent = customer.orders.filter((order) => ['paid', 'completed'].includes(order.status)).reduce((sum, order) => sum + order.total, 0);
 
     return (
         <Page
             title={customer.name}
-            text={`${customer.orders.length} ${customer.orders.length === 1 ? 'order' : 'orders'}`}
+            text={[place, `Customer since ${date(customer.created_at)}`].filter(Boolean).join(' · ')}
             back="/customers"
             narrow
             actions={
@@ -48,21 +50,37 @@ export default function Customer({ id }) {
             }
         >
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <div className="min-w-0 space-y-5 lg:col-span-2">
+                <div className="min-w-0 space-y-4 lg:col-span-2">
+                    <Card flush>
+                        <dl className="grid grid-cols-3 divide-x">
+                            {[
+                                ['Amount spent', money(spent)],
+                                ['Orders', customer.orders.length],
+                                ['Customer since', date(customer.created_at)],
+                            ].map(([label, value]) => (
+                                <div key={label} className="p-4">
+                                    <dt className="text-subtle">{label}</dt>
+                                    <dd className="mt-1 text-base font-semibold tabular-nums">{value}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </Card>
+
                     <Card title="Orders" flush>
                         {customer.orders.length === 0 ? (
-                            <p className="p-5 text-subtle">No orders yet.</p>
+                            <p className="p-4 text-subtle">This customer hasn't placed any orders.</p>
                         ) : (
-                            <ul className="mt-3 p-2">
+                            <ul className="mt-2 divide-y border-t">
                                 {customer.orders.map((order) => (
                                     <li key={order.id}>
-                                        <Link to={`/orders/${order.id}`} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-wash">
+                                        <Link to={`/orders/${order.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-wash">
                                             <span className="font-semibold">#{order.id}</span>
-                                            <span className="text-subtle">{date(order.created_at)}</span>
-                                            <span className="ml-auto">
-                                                <Status value={order.status} />
+                                            <span className="min-w-0 truncate text-subtle">{date(order.created_at)}</span>
+                                            <span className="ml-auto flex shrink-0 gap-1.5">
+                                                <PaymentBadge order={order} />
+                                                <FulfillmentBadge order={order} />
                                             </span>
-                                            <span className="w-24 text-right tabular-nums">{money(order.total)}</span>
+                                            <span className="w-24 shrink-0 text-right tabular-nums">{money(order.total)}</span>
                                         </Link>
                                     </li>
                                 ))}
@@ -70,9 +88,9 @@ export default function Customer({ id }) {
                         )}
                     </Card>
 
-                    <Card title="Messages" text="Every email and text the store has sent this customer.">
+                    <Card title="Timeline" text="Every email and text the store has sent this customer.">
                         {!messages?.length ? (
-                            <p className="text-subtle">Nothing sent yet.</p>
+                            <p className="text-subtle">No messages sent yet.</p>
                         ) : (
                             <ul className="divide-y">
                                 {messages.map((message) => (
@@ -85,7 +103,7 @@ export default function Customer({ id }) {
                                         <div className="min-w-0 flex-1">
                                             {message.subject && <p className="font-medium">{message.subject}</p>}
                                             <p className="line-clamp-2 text-subtle">{message.body}</p>
-                                            <p className={`text-[13px] ${message.status === 'failed' ? 'text-ember' : 'text-subtle'}`}>
+                                            <p className={`text-[13px] ${message.status === 'failed' ? 'text-[#8e1f0b]' : 'text-subtle'}`}>
                                                 {message.status === 'failed' ? `Failed: ${message.error}` : `Sent to ${message.recipient}`} ·{' '}
                                                 {date(message.created_at, true)}
                                             </p>
@@ -98,14 +116,25 @@ export default function Customer({ id }) {
                 </div>
 
                 <div>
-                    <Aside title="Contact">
-                        <div className="space-y-1 text-subtle">
-                            {customer.email && <p>{customer.email}</p>}
-                            {customer.phone && <p>{customer.phone}</p>}
-                            {place && <p>{place}</p>}
-                            <p className="pt-2 text-[13px]">Customer since {date(customer.created_at)}</p>
+                    <Aside title="Customer">
+                        <div className="space-y-3">
+                            <div>
+                                <h3 className="mb-1 font-semibold">Contact information</h3>
+                                <p className="text-subtle">{customer.email || 'No email provided'}</p>
+                                <p className="text-subtle">{customer.phone || 'No phone number'}</p>
+                            </div>
+                            <div>
+                                <h3 className="mb-1 font-semibold">Default address</h3>
+                                <p className="text-subtle">{place || 'No address provided'}</p>
+                            </div>
                         </div>
                     </Aside>
+
+                    {customer.notes && (
+                        <Aside title="Notes">
+                            <p className="whitespace-pre-line text-subtle">{customer.notes}</p>
+                        </Aside>
+                    )}
                 </div>
             </div>
 
