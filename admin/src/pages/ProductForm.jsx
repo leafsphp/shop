@@ -34,6 +34,9 @@ export default function ProductForm({ id }) {
     const [removing, setRemoving] = useState(false);
     const [saved, setSaved] = useState(null);
     const [shown, setShown] = useState({});
+    // the stock numbers after an adjustment on this page, so they show at once.
+    // kept apart from the loaded product, so a change here never resets the form
+    const [levels, setLevels] = useState(null);
     const picker = useRef(null);
 
     const product = id ? data?.product : null;
@@ -56,6 +59,7 @@ export default function ProductForm({ id }) {
         };
         const titles = product.categories.map((category) => category.title);
 
+        setLevels(null);
         setForm(loaded);
         setCategories(titles);
         setTiers(product.price_tiers ?? []);
@@ -383,7 +387,7 @@ export default function ProductForm({ id }) {
                         </div>
                     </section>
 
-                    {product && product.track_stock && <StockAdjust product={product} />}
+                    {product && product.track_stock && <StockAdjust product={{ ...product, ...levels }} onChange={(updated) => setLevels({ stock: updated.stock, committed: updated.committed })} />}
 
                     {product && data.orders.length > 0 && (
                         <Card title="Recent orders" flush className="rounded-3xl">
@@ -478,7 +482,7 @@ export default function ProductForm({ id }) {
                                     </dt>
                                 </div>
                                 <div className="flex justify-between gap-3">
-                                    <dt>{product.track_stock ? `${product.stock} in stock` : 'Inventory not tracked'}</dt>
+                                    <dt>{product.track_stock ? `${levels?.stock ?? product.stock} in stock` : 'Inventory not tracked'}</dt>
                                 </div>
                                 {product.price_tiers?.length > 0 && (
                                     <div className="flex justify-between gap-3">
