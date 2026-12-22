@@ -297,7 +297,7 @@ export default function Team() {
     const [tab, setTab] = useState('staff');
 
     return (
-        <Page title="Users and permissions" text="Manage what your staff can see or do in your store. Each person gets a role, and a role is a set of permissions." back="/settings" narrow>
+        <Page title="Users and permissions" text="Manage what your staff can see or do in your store. Each person gets a role, and a role is a set of permissions." back="/settings">
             <div className="mb-4 flex gap-2">
                 <Button tone={tab === 'staff' ? 'primary' : 'secondary'} onClick={() => setTab('staff')}>
                     Staff
