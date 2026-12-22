@@ -2,6 +2,7 @@
 
 namespace Leaf\Shop\Controllers;
 
+use Leaf\Shop\Core;
 use Leaf\Shop\Models\DeliveryZone;
 use Leaf\Shop\Models\Product;
 use Leaf\Shop\Services\Orders;
@@ -12,6 +13,19 @@ use Leaf\Shop\Services\Orders;
  */
 class StorefrontController
 {
+    public function __construct()
+    {
+        Core::cors();
+    }
+
+    /**
+     * The answer to a browser asking whether another origin may post here
+     */
+    public function preflight()
+    {
+        return response()->noContent();
+    }
+
     public function products()
     {
         $category = request()->get('category', false);

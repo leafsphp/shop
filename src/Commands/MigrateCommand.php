@@ -41,6 +41,10 @@ class MigrateCommand extends Command
 
         $this->info('Shoply tables are up to date (v' . Core::VERSION . ')');
 
+        if (Core::config('standalone') && !\Leaf\Shop\Auth::hasAccounts()) {
+            $this->writeln('<comment>This standalone store has no owner yet.</comment> Create one with: php leaf shop:owner you@example.com');
+        }
+
         if (!Core::guarded()) {
             $this->writeln('<comment>No guard is set in config/shop.php.</comment> The admin only opens in debug mode until you add one.');
         }

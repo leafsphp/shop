@@ -13,6 +13,11 @@ use Leaf\Shop\Services\Payments;
  */
 class CheckoutController
 {
+    public function __construct()
+    {
+        Core::cors();
+    }
+
     /**
      * Place an order and open a payment page for it
      */

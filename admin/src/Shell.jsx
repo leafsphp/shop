@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, Inbox, Menu, Search, Tag, User, X } from 'lucide-react';
-import { api } from './api';
+import { ExternalLink, Inbox, LogOut, Menu, Search, Tag, User, X } from 'lucide-react';
+import { api, signOut } from './api';
 import { channels, links, settings } from './nav';
 import { Link, navigate, usePath } from './router';
 import { useStore } from './store';
@@ -191,14 +191,17 @@ export default function Shell({ children }) {
                     <Link to="/" aria-label="Home">
                         {tile}
                     </Link>
-                    <a
-                        href="/"
-                        aria-label="View store"
-                        title="View store"
-                        className="flex size-8 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
-                    >
-                        <ExternalLink size={16} />
-                    </a>
+                    {/* a standalone store has no pages of its own at "/", so it links out only when told where the shop is */}
+                    {(!meta?.standalone || meta?.store_url) && (
+                        <a
+                            href={meta?.store_url || '/'}
+                            aria-label="View store"
+                            title="View store"
+                            className="flex size-8 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
+                        >
+                            <ExternalLink size={16} />
+                        </a>
+                    )}
                 </div>
 
                 <Finder />
@@ -221,6 +224,14 @@ export default function Shell({ children }) {
                         <span className="min-w-0 flex-1 truncate text-sm font-medium text-white/85">{meta?.name}</span>
                         <span className="shrink-0 text-[11px] text-white/40">v{meta?.version}</span>
                     </li>
+                    {meta?.standalone && (
+                        <li>
+                            <button type="button" onClick={signOut} className={cx(row(false), 'w-full text-left')}>
+                                <LogOut size={17} className="shrink-0" />
+                                <span className="truncate">Sign out{meta?.user ? `, ${meta.user}` : ''}</span>
+                            </button>
+                        </li>
+                    )}
                 </ul>
             </nav>
 

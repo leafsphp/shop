@@ -69,6 +69,10 @@ class Permissions
      */
     public static function user(): ?array
     {
+        if (Core::config('standalone')) {
+            return Auth::user();
+        }
+
         $user = null;
 
         if (is_callable(Core::config('user'))) {

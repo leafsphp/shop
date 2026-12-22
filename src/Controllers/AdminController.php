@@ -33,6 +33,8 @@ class AdminController
         $csrf = class_exists('\Leaf\Anchor\CSRF')
             ? htmlspecialchars((string) \Leaf\Anchor\CSRF::token(), ENT_QUOTES, 'UTF-8')
             : '';
+        // what the Sign out button sends back, in standalone mode
+        $token = Core::config('standalone') ? htmlspecialchars(\Leaf\Shop\Auth::token(), ENT_QUOTES, 'UTF-8') : '';
 
         return response()->markup(<<<HTML
         <!doctype html>
@@ -41,11 +43,11 @@ class AdminController
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title>$name admin</title>
-            <link rel="stylesheet" href="$base/assets/admin.css?v=$version">
+            <link rel="stylesheet" href="$base/shoply/admin.css?v=$version">
         </head>
         <body>
-            <div id="shop-admin" data-base="$base" data-csrf="$csrf"></div>
-            <script type="module" src="$base/assets/admin.js?v=$version"></script>
+            <div id="shop-admin" data-base="$base" data-csrf="$csrf" data-token="$token"></div>
+            <script type="module" src="$base/shoply/admin.js?v=$version"></script>
         </body>
         </html>
         HTML);

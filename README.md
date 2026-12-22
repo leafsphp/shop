@@ -57,6 +57,44 @@ The admin follows the layout and wording of Shopify's admin (Orders with payment
 
 Shoply is based on [Selll](https://github.com/selllhq/selll), an online store platform built on Leaf and in development since 2025. Selll's product, order, customer and checkout code was carried over and repackaged here, so any Leaf MVC app can install it as a package.
 
+## Standalone mode
+
+Shoply can be the whole app. Use this when your storefront is a separate site, such as a React app on its own domain, or when you only sell in person and need nothing but the admin and the till.
+
+```php
+// config/shop.php
+return [
+    'standalone' => true,
+    'cors' => ['https://mystore.com'],      // sites that may call the storefront API
+    'store_url' => 'https://mystore.com',   // where "View store" in the admin goes
+];
+```
+
+Standalone changes three things:
+
+- **Shoply takes the root.** The admin is at `/`, its API at `/api` and the storefront API at `/storefront`. The Leaf welcome page no longer shows. Set `path` to mount it somewhere else.
+- **Shoply signs your staff in.** There is no host sign-in to lean on, so staff sign in at `/login` with an email and a password, and `guard` and `user` are not needed. Add people under Settings, Users and permissions, each with a role and a password.
+- **Another site can call the storefront API.** List its origin under `cors`, or use `'*'` for any. Only `/storefront` is opened. The admin API never is.
+
+Create the first owner from the server:
+
+```bash
+php leaf shop:owner you@example.com
+```
+
+It asks for a password. Run it again for the same email to reset a forgotten one. In debug mode, opening the store for the first time offers a setup page that does the same thing in the browser. That page is off on a live server, so a stranger cannot claim a store that has no owner yet.
+
+- Passwords are hashed and never returned by the API.
+- Five wrong passwords lock an account for 15 minutes.
+- Changing someone's password signs them out everywhere.
+
+From a storefront on another origin:
+
+```js
+const response = await fetch('https://shop.mystore.com/storefront/products');
+const products = await response.json();
+```
+
 ## Staff and roles
 
 The `guard` decides who gets into the admin. Roles decide what they can do once they are in. Open Settings, then Users and permissions, to add staff and edit roles.
