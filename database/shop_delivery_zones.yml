@@ -1,0 +1,11 @@
+columns:
+  name: string
+  fee:
+    type: decimal
+    default: 0
+  note:
+    type: string
+    nullable: true
+  active:
+    type: boolean
+    default: true

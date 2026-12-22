@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ImageIcon, Package, Search } from 'lucide-react';
+import { base } from '../api';
 import { navigate } from '../router';
 import { useLoad, useStore } from '../store';
 import { Button, Card, Empty, Input, Loading, Page, Status, Table, Tabs, Td, Th } from '../ui';
@@ -42,6 +43,9 @@ export default function Products() {
             actions={
                 can('products.write') && (
                     <>
+                        <Button onClick={() => window.open(`${base}/labels?ids=${shown.filter((product) => product.status === 'active').map((product) => product.id).join(',')}`, '_blank', 'noreferrer')}>
+                            Print labels
+                        </Button>
                         <Button to="/import">Import from Shopify</Button>
                         <Button tone="primary" to="/products/new">
                             Add product

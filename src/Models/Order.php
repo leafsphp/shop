@@ -21,6 +21,11 @@ class Order extends Model
         'return_url',
         'source',
         'status',
+        'fulfilment',
+        'delivery_fee',
+        'delivery_zone',
+        'delivery_status',
+        'tendered',
     ];
 
     // the token is what lets a customer see their own order: never list it
@@ -28,6 +33,8 @@ class Order extends Model
 
     protected $casts = [
         'total' => 'float',
+        'delivery_fee' => 'float',
+        'tendered' => 'float',
     ];
 
     public function customer()
@@ -38,6 +45,20 @@ class Order extends Model
     public function items()
     {
         return $this->hasMany(OrderItem::class, 'order_id');
+    }
+
+    /**
+     * The printable receipt and the page a customer follows their order on.
+     * Both are behind the order's token, so only add them for the admin.
+     */
+    public function getReceiptUrlAttribute(): ?string
+    {
+        return $this->token ? \Leaf\Shop\Core::url('receipt/' . $this->token) : null;
+    }
+
+    public function getTrackingUrlAttribute(): ?string
+    {
+        return $this->token ? \Leaf\Shop\Core::url('track/' . $this->token) : null;
     }
 
     public function shippingUpdates()

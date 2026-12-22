@@ -1,0 +1,24 @@
+columns:
+  channel: string
+  recipient: string
+  subject:
+    type: string
+    nullable: true
+  body:
+    type: text
+    nullable: true
+  status:
+    type: string
+    default: sent
+  error:
+    type: text
+    nullable: true
+  event:
+    type: string
+    nullable: true
+  order_id:
+    type: integer
+    nullable: true
+  customer_id:
+    type: integer
+    nullable: true

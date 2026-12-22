@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, X } from 'lucide-react';
-import { api } from '../api';
+import { ImagePlus, Plus, Printer, X } from 'lucide-react';
+import { api, base } from '../api';
 import { Link, navigate } from '../router';
 import { date, useLoad, useStore } from '../store';
 import StockAdjust from './StockAdjust';
@@ -26,6 +26,7 @@ export default function ProductForm({ id }) {
     const [form, setForm] = useState(blank);
     const [categories, setCategories] = useState([]);
     const [categoryDraft, setCategoryDraft] = useState('');
+    const [tiers, setTiers] = useState([]);
     const [kept, setKept] = useState([]);
     const [files, setFiles] = useState([]);
     const [errors, setErrors] = useState({});
@@ -51,6 +52,7 @@ export default function ProductForm({ id }) {
             is_featured: product.is_featured,
         });
         setCategories(product.categories.map((category) => category.title));
+        setTiers(product.price_tiers ?? []);
         setKept(product.images ?? []);
         setFiles([]);
     }, [product]);
@@ -77,6 +79,7 @@ export default function ProductForm({ id }) {
         // stock on a saved product only changes through Adjust, which asks for a reason
         Object.entries(form).forEach(([key, value]) => key === 'stock' && id || body.append(key, value));
         body.append('categories', JSON.stringify(categories));
+        body.append('price_tiers', JSON.stringify(tiers.filter((tier) => tier.min !== '' && tier.price !== '')));
         body.append('existing_images', JSON.stringify(kept));
         files.forEach((file) => body.append('images[]', file));
 
@@ -87,6 +90,7 @@ export default function ProductForm({ id }) {
             refresh();
 
             if (id) {
+                setTiers(saved.price_tiers ?? []);
                 setKept(saved.images ?? []);
                 setFiles([]);
             } else {
@@ -209,12 +213,79 @@ export default function ProductForm({ id }) {
                                 <Input type="number" min="0" step="0.01" value={form.price} onChange={set('price')} placeholder="0.00" />
                             </Field>
                         </div>
+
+                        <div className="mt-5 border-t pt-4">
+                            <p className="font-medium">Quantity prices</p>
+                            <p className="text-subtle">For wholesale buyers. Someone who buys this many or more pays the lower price for each one.</p>
+
+                            {tiers.length > 0 && (
+                                <ul className="mt-3 space-y-2">
+                                    {tiers.map((tier, index) => (
+                                        <li key={index} className="flex items-end gap-2">
+                                            <div className="w-32">
+                                                <Field label={index === 0 ? 'From quantity' : undefined}>
+                                                    <Input
+                                                        type="number"
+                                                        min="2"
+                                                        aria-label="From quantity"
+                                                        value={tier.min}
+                                                        onChange={(event) => setTiers(tiers.map((item, at) => (at === index ? { ...item, min: event.target.value } : item)))}
+                                                        placeholder="12"
+                                                    />
+                                                </Field>
+                                            </div>
+                                            <div className="w-40">
+                                                <Field label={index === 0 ? 'Price each' : undefined}>
+                                                    <Input
+                                                        type="number"
+                                                        min="0"
+                                                        step="0.01"
+                                                        aria-label="Price each"
+                                                        value={tier.price}
+                                                        onChange={(event) => setTiers(tiers.map((item, at) => (at === index ? { ...item, price: event.target.value } : item)))}
+                                                        placeholder="0.00"
+                                                    />
+                                                </Field>
+                                            </div>
+                                            <Button aria-label="Remove this quantity price" onClick={() => setTiers(tiers.filter((_, at) => at !== index))}>
+                                                <X size={14} />
+                                            </Button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+
+                            {errors.price_tiers && <p className="mt-2 text-[13px] text-ember">{errors.price_tiers}</p>}
+
+                            <Button className="mt-3" onClick={() => setTiers([...tiers, { min: '', price: '' }])}>
+                                <Plus size={14} /> Add quantity price
+                            </Button>
+                        </div>
                     </Card>
 
-                    <Card title="Identifiers" text="Used to find the product at the till and to scan it.">
+                    <Card
+                        title="Identifiers"
+                        text="Used to find the product at the till and to scan it."
+                        action={
+                            product && (product.sku || product.barcode) && (
+                                <Button className="-mt-1" onClick={() => window.open(`${base}/labels?ids=${product.id}`, '_blank', 'noreferrer')}>
+                                    <Printer size={14} /> Print label
+                                </Button>
+                            )
+                        }
+                    >
                         <div className="grid gap-4 sm:grid-cols-2">
-                            <Field label="SKU" error={errors.sku}>
-                                <Input value={form.sku} onChange={set('sku')} placeholder="TEE-BLK-M" />
+                            <Field
+                                label="SKU"
+                                error={errors.sku}
+                                hint={form.sku || form.barcode ? undefined : 'No barcode on the product? Give it a SKU, then print a label the scanner can read.'}
+                            >
+                                <div className="flex gap-2">
+                                    <Input value={form.sku} onChange={set('sku')} placeholder="TEE-BLK-M" />
+                                    {!form.sku && form.name.trim() && (
+                                        <Button onClick={() => setForm({ ...form, sku: makeSku(form.name) })}>Generate</Button>
+                                    )}
+                                </div>
                             </Field>
                             <Field label="Barcode" error={errors.barcode}>
                                 <Input value={form.barcode} onChange={set('barcode')} placeholder="EAN or UPC" inputMode="numeric" />
@@ -329,6 +400,20 @@ export default function ProductForm({ id }) {
         </Page>
     );
 }
+
+// a short code from the product's name, with digits on the end so two similar names differ
+const makeSku = (name) => {
+    const letters = name
+        .toUpperCase()
+        .replace(/[^A-Z0-9 ]/g, '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 3)
+        .map((word) => word.slice(0, 4))
+        .join('-');
+
+    return `${letters}-${String(Math.floor(Math.random() * 900) + 100)}`;
+};
 
 function Photo({ src, onRemove }) {
     return (

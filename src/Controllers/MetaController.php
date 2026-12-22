@@ -38,6 +38,11 @@ class MetaController extends Controller
             'name' => Core::config('name'),
             'currency' => Core::config('currency'),
             'payments' => \Leaf\Shop\Services\Payments::enabled(),
+            'channels' => [
+                'email' => \Leaf\Shop\Notifications::available(),
+                'order_emails' => \Leaf\Shop\Notifications::enabled(),
+                'sms' => \Leaf\Shop\Sms::enabled(),
+            ],
             'unguarded' => Core::unguarded(),
             'role' => Permissions::role()['name'] ?? null,
             'can' => Permissions::granted(),

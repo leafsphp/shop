@@ -26,5 +26,6 @@ class Events
 
         Webhooks::dispatch($event, $payload);
         Notifications::dispatch($event, $payload);
+        Sms::dispatch($event, $payload);
     }
 }

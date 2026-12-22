@@ -4,6 +4,7 @@ namespace Leaf\Shop\Controllers;
 
 use Leaf\Shop\Events;
 use Leaf\Shop\Models\Order;
+use Leaf\Shop\Models\ShippingUpdate;
 use Leaf\Shop\Services\Inventory;
 use Leaf\Shop\Services\Orders;
 use Leaf\Shop\Services\Payments;
@@ -53,6 +54,7 @@ class OrdersController extends Controller
             [
                 'address' => request()->get('address', false),
                 'notes' => request()->get('notes', false),
+                'delivery' => request()->get('delivery', false),
                 'source' => 'admin',
             ]
         );
@@ -95,7 +97,16 @@ class OrdersController extends Controller
             return $this->invalid(['status' => 'Only a pending order can be marked as paid']);
         }
 
-        return response()->json(Orders::paid($order, request()->get('reference', false), $this->method()));
+        $tendered = request()->get('tendered', false);
+        $tendered = is_numeric($tendered) ? (float) $tendered : null;
+
+        if ($tendered !== null && $tendered < $order->total) {
+            return $this->invalid(['tendered' => 'The cash handed over is less than the total']);
+        }
+
+        Orders::paid($order, request()->get('reference', false), $this->method(), $tendered);
+
+        return response()->json($this->find($id));
     }
 
     /**
@@ -137,16 +148,32 @@ class OrdersController extends Controller
             return $this->notFound('Order');
         }
 
+        if (in_array($order->status, ['cancelled', 'failed'])) {
+            return $this->invalid(['status' => "A {$order->status} order cannot get a delivery update"]);
+        }
+
+        // an update with no status means what it always has: the order is on its way
+        $status = request()->get('status', false) ?: 'out_for_delivery';
+
+        if (!isset(ShippingUpdate::STATUSES[$status])) {
+            return $this->invalid(['status' => 'Choose one of: ' . implode(', ', array_keys(ShippingUpdate::STATUSES))]);
+        }
+
         $date = request()->get('estimated_delivery_date', false);
 
         $update = $order->shippingUpdates()->create([
+            'status' => $status,
             'message' => request()->get('message', false),
             'tracking_id' => request()->get('tracking_id', false),
             'carrier' => request()->get('carrier', false),
+            'courier_name' => request()->get('courier_name', false),
+            'courier_phone' => request()->get('courier_phone', false),
             'estimated_delivery_date' => $date ? tick($date)->format('YYYY-MM-DD HH:mm:ss') : null,
         ]);
 
-        Events::fire('order.shipped', $order, $update);
+        $order->update(['delivery_status' => $status]);
+
+        Events::fire($status === 'delivered' ? 'order.delivered' : 'order.shipped', $order, $update);
 
         return response()->json($this->find($id), 201);
     }
@@ -215,6 +242,7 @@ class OrdersController extends Controller
 
     protected function find($id): ?Order
     {
-        return Order::with(['customer', 'items.product', 'shippingUpdates'])->find($id);
+        // the admin may see the links that are behind the order's token
+        return Order::with(['customer', 'items.product', 'shippingUpdates'])->find($id)?->append(['receipt_url', 'tracking_url']);
     }
 }

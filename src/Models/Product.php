@@ -12,6 +12,7 @@ class Product extends Model
         'barcode',
         'description',
         'price',
+        'price_tiers',
         'track_stock',
         'stock',
         'committed',
@@ -30,6 +31,7 @@ class Product extends Model
         'physical' => 'boolean',
         'is_featured' => 'boolean',
         'images' => 'array',
+        'price_tiers' => 'array',
         'variants' => 'array',
     ];
 
@@ -41,6 +43,51 @@ class Product extends Model
     public function orderItems()
     {
         return $this->hasMany(OrderItem::class, 'product_id');
+    }
+
+    /**
+     * The price of one unit when this many are bought together. A tier
+     * applies from its `min` quantity up, and the largest one reached wins.
+     */
+    public function priceFor(int $quantity = 1): float
+    {
+        $price = (float) $this->price;
+        $reached = 0;
+
+        foreach ((array) $this->price_tiers as $tier) {
+            $min = (int) ($tier['min'] ?? 0);
+
+            if ($min > $reached && $quantity >= $min) {
+                $reached = $min;
+                $price = (float) $tier['price'];
+            }
+        }
+
+        return $price;
+    }
+
+    /**
+     * Tidy tiers that came from a form: whole quantities, sorted, no blanks
+     */
+    public static function tiers($value): array
+    {
+        if (is_string($value)) {
+            $value = json_decode($value, true);
+        }
+
+        $tiers = [];
+
+        foreach ((array) $value as $tier) {
+            if (!is_array($tier) || !is_numeric($tier['min'] ?? null) || !is_numeric($tier['price'] ?? null)) {
+                continue;
+            }
+
+            $tiers[] = ['min' => (int) $tier['min'], 'price' => round((float) $tier['price'], 2)];
+        }
+
+        usort($tiers, fn ($a, $b) => $a['min'] <=> $b['min']);
+
+        return $tiers;
     }
 
     /**

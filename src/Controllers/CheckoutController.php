@@ -30,6 +30,7 @@ class CheckoutController
             [
                 'address' => request()->get('address', false),
                 'notes' => request()->get('notes', false),
+                'delivery' => request()->get('delivery', false),
                 'return_url' => request()->get('return_url', false),
                 'source' => 'storefront',
             ]
