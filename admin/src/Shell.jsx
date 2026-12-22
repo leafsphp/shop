@@ -1,26 +1,42 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, FileText, Home, Link2, Menu, ScanLine, Package, PanelLeft, Search, Settings, ShoppingBag, Users, X } from 'lucide-react';
+import { ExternalLink, Home, Menu, Package, ScanLine, Search, Settings, ShoppingBag, Users, X } from 'lucide-react';
 import { api } from './api';
 import { Link, navigate, usePath } from './router';
 import { useStore } from './store';
-import { cx, initials } from './ui';
+import { Banner, cx, initials } from './ui';
 
+// The navigation follows Shopify's admin: the main sections, each with its
+// own sub-pages, then sales channels, with Settings at the bottom.
 const links = [
     { to: '/', label: 'Home', icon: Home },
-    { to: '/orders', label: 'Orders', icon: ShoppingBag, count: 'open_orders', needs: ['orders.read'] },
-    { to: '/products', label: 'Products', icon: Package, needs: ['products.read'] },
+    {
+        to: '/orders',
+        label: 'Orders',
+        icon: ShoppingBag,
+        count: 'open_orders',
+        needs: ['orders.read'],
+        children: [
+            { to: '/invoices', label: 'Invoices', needs: ['finance.read'] },
+            { to: '/payment-links', label: 'Payment links', needs: ['orders.read'] },
+        ],
+    },
+    {
+        to: '/products',
+        label: 'Products',
+        icon: Package,
+        needs: ['products.read'],
+        children: [{ to: '/inventory', label: 'Inventory', needs: ['products.read', 'inventory.adjust'] }],
+    },
     { to: '/customers', label: 'Customers', icon: Users, needs: ['orders.read'] },
-    { to: '/pos', label: 'Point of sale', icon: ScanLine, needs: ['pos.sell'] },
-    { to: '/invoices', label: 'Invoices', icon: FileText, needs: ['finance.read'] },
-    { to: '/payment-links', label: 'Payment links', icon: Link2, needs: ['orders.read'] },
-    { to: '/settings', label: 'Settings', icon: Settings, needs: ['products.read', 'inventory.adjust', 'staff.manage', 'settings'] },
 ];
+
+const channels = [{ to: '/pos', label: 'Point of sale', icon: ScanLine, needs: ['pos.sell'] }];
 
 /**
  * Search across products, orders and customers. The lists load the first
  * time the box is used and are filtered in the browser after that.
  */
-function Finder({ onPick }) {
+function Finder() {
     const [query, setQuery] = useState('');
     const [index, setIndex] = useState(null);
     const [open, setOpen] = useState(false);
@@ -31,24 +47,14 @@ function Finder({ onPick }) {
             return;
         }
 
-        Promise.all([api.get('/products'), api.get('/orders'), api.get('/customers')]).then(
-            ([products, orders, customers]) =>
-                setIndex([
-                    ...products.map((item) => ({ to: `/products/${item.id}`, label: item.name, kind: 'Product', icon: Package })),
-                    ...orders.map((item) => ({
-                        to: `/orders/${item.id}`,
-                        label: `#${item.id} ${item.customer?.name ?? ''}`,
-                        kind: 'Order',
-                        icon: ShoppingBag,
-                    })),
-                    ...customers.map((item) => ({
-                        to: `/customers/${item.id}`,
-                        label: item.name,
-                        extra: `${item.email ?? ''} ${item.phone ?? ''}`,
-                        kind: 'Customer',
-                        icon: Users,
-                    })),
-                ]),
+        const list = (path) => api.get(path).catch(() => []);
+
+        Promise.all([list('/products'), list('/orders'), list('/customers')]).then(([products, orders, customers]) =>
+            setIndex([
+                ...products.map((item) => ({ to: `/products/${item.id}`, label: item.name, extra: `${item.sku ?? ''} ${item.barcode ?? ''}`, kind: 'Product', icon: Package })),
+                ...orders.map((item) => ({ to: `/orders/${item.id}`, label: `#${item.id} ${item.customer?.name ?? ''}`, kind: 'Order', icon: ShoppingBag })),
+                ...customers.map((item) => ({ to: `/customers/${item.id}`, label: item.name, extra: `${item.email ?? ''} ${item.phone ?? ''}`, kind: 'Customer', icon: Users })),
+            ]),
         );
     };
 
@@ -80,12 +86,11 @@ function Finder({ onPick }) {
         setOpen(false);
         input.current?.blur();
         navigate(item.to);
-        onPick?.();
     };
 
     return (
-        <div className="relative">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+        <div className="relative w-full max-w-xl">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/60" />
             <input
                 ref={input}
                 type="search"
@@ -107,20 +112,16 @@ function Finder({ onPick }) {
                         input.current?.blur();
                     }
                 }}
-                className="h-9 w-full rounded-xl bg-white/10 pl-9 pr-10 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/50 focus:ring-white/40"
+                className="h-8 w-full rounded-lg bg-[#303030] pl-9 pr-12 text-[13px] text-white outline-none ring-1 ring-white/20 placeholder:text-white/60 hover:ring-white/40 focus:bg-[#1a1a1a] focus:ring-white/60"
             />
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-sans text-xs text-white/40">⌘K</kbd>
+            <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded bg-white/10 px-1.5 font-sans text-[11px] text-white/60">⌘ K</kbd>
 
             {open && query.trim() && (
-                <ul className="absolute inset-x-0 top-11 z-40 overflow-hidden rounded-xl bg-white py-1 text-ink shadow-2xl">
-                    {results.length === 0 && <li className="px-3 py-2 text-subtle">{index ? 'Nothing found' : 'Searching'}</li>}
+                <ul className="absolute inset-x-0 top-10 z-50 overflow-hidden rounded-xl bg-white py-1 text-ink shadow-2xl ring-1 ring-black/10">
+                    {results.length === 0 && <li className="px-3 py-2 text-subtle">{index ? 'No results found' : 'Searching'}</li>}
                     {results.map((item) => (
                         <li key={item.to}>
-                            <button
-                                type="button"
-                                onMouseDown={() => pick(item)}
-                                className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-wash"
-                            >
+                            <button type="button" onMouseDown={() => pick(item)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-wash">
                                 <item.icon size={15} className="shrink-0 text-subtle" />
                                 <span className="truncate">{item.label}</span>
                                 <span className="ml-auto text-xs text-subtle">{item.kind}</span>
@@ -135,155 +136,140 @@ function Finder({ onPick }) {
 
 export default function Shell({ children }) {
     const path = usePath();
-    const { meta, can } = useStore();
+    const { meta, can, saveBar } = useStore();
     const [open, setOpen] = useState(false);
-    const [mini, setMini] = useState(() => localStorage.getItem('shop.sidebar') === 'mini');
 
-    const active = (to) => (to === '/' ? path === '/' : path.startsWith(to));
+    const at = (to) => (to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`));
+    const allowed = (link) => !link.needs || can(...link.needs);
 
-    const resize = (next) => {
-        setMini(next);
-        localStorage.setItem('shop.sidebar', next ? 'mini' : 'full');
-    };
-
-    // searching from the narrow sidebar opens it first, then puts the cursor in the box
-    const search = () => {
-        resize(false);
-        setTimeout(() => document.querySelector('nav[aria-label="Admin"] input[type="search"]')?.focus(), 50);
-    };
-
-    useEffect(() => {
-        const shortcut = (event) => {
-            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && mini) {
-                event.preventDefault();
-                search();
-            }
-        };
-
-        window.addEventListener('keydown', shortcut);
-
-        return () => window.removeEventListener('keydown', shortcut);
-    }, [mini]);
-
-    const tile = (
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-flame to-ember text-xs font-bold text-white">
-            {initials(meta?.name)}
-        </span>
-    );
-
-    const brand = (
-        <span className="flex min-w-0 items-center gap-2.5">
-            {tile}
-            <span className="truncate text-sm font-semibold text-white">{meta?.name}</span>
-        </span>
-    );
-
-    const toggle = (
-        <button
-            type="button"
-            aria-label={mini ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-expanded={!mini}
-            title={mini ? 'Expand sidebar' : 'Collapse sidebar'}
-            onClick={() => resize(!mini)}
-            className="hidden size-8 shrink-0 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white md:flex"
-        >
-            <PanelLeft size={17} />
-        </button>
-    );
-
-    const item = (isActive) =>
+    const row = (isActive, child = false) =>
         cx(
-            'flex h-9 items-center gap-3 rounded-xl text-sm font-medium',
-            mini ? 'md:w-9 md:justify-center md:px-0 px-3' : 'px-3',
-            isActive ? 'bg-rail text-white ring-1 ring-white/10' : 'text-white/70 hover:bg-white/5 hover:text-white',
+            'flex h-7 items-center gap-2 rounded-lg pr-2 text-[13px]',
+            child ? 'pl-8' : 'pl-2',
+            isActive ? 'bg-white font-semibold text-ink shadow-[0_1px_0_rgb(0_0_0/0.06)]' : 'font-medium text-[#4a4a4a] hover:bg-black/5 hover:text-ink',
         );
 
-    const label = mini ? 'md:hidden' : '';
+    const entry = ({ to, label, icon: Icon, count, children: kids = [] }) => {
+        const shownKids = kids.filter(allowed);
+        const expanded = at(to) || shownKids.some((kid) => at(kid.to));
+
+        return (
+            <li key={to}>
+                <Link to={to} onClick={() => setOpen(false)} aria-current={at(to) ? 'page' : undefined} className={row(at(to))}>
+                    <Icon size={16} className="shrink-0" />
+                    <span className="truncate">{label}</span>
+                    {count && meta?.stats?.[count] > 0 && (
+                        <span className="ml-auto rounded-md bg-black/[0.08] px-1.5 text-xs font-medium text-ink">{meta.stats[count]}</span>
+                    )}
+                </Link>
+                {expanded && shownKids.length > 0 && (
+                    <ul className="mt-0.5 space-y-0.5">
+                        {shownKids.map((kid) => (
+                            <li key={kid.to}>
+                                <Link to={kid.to} onClick={() => setOpen(false)} aria-current={at(kid.to) ? 'page' : undefined} className={row(at(kid.to), true)}>
+                                    {kid.label}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </li>
+        );
+    };
+
+    const shownChannels = channels.filter(allowed);
 
     return (
-        <div className={cx('min-h-screen transition-[padding] duration-200', mini ? 'md:pl-[68px]' : 'md:pl-64')}>
-            <header className="flex h-14 items-center justify-between px-4 md:hidden">
-                {brand}
+        <div className="min-h-screen pt-14 md:pl-60">
+            <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 bg-frame px-3 md:px-4">
                 <button
                     type="button"
                     aria-label={open ? 'Close menu' : 'Open menu'}
+                    aria-expanded={open}
                     onClick={() => setOpen(!open)}
-                    className="flex size-9 items-center justify-center rounded-lg text-white hover:bg-white/10"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 md:hidden"
                 >
-                    {open ? <X size={19} /> : <Menu size={19} />}
+                    {open ? <X size={18} /> : <Menu size={18} />}
                 </button>
+
+                <Link to="/" className="hidden min-w-0 items-center gap-2 md:flex md:w-56">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-flame to-ember text-[11px] font-bold text-white">
+                        {initials(meta?.name)}
+                    </span>
+                    <span className="truncate text-sm font-semibold text-white">{meta?.name}</span>
+                </Link>
+
+                {saveBar ? (
+                    <div className="flex min-w-0 flex-1 items-center justify-between gap-3" role="region" aria-label="Unsaved changes">
+                        <p className="truncate text-sm font-semibold text-white">Unsaved changes</p>
+                        <div className="flex shrink-0 gap-2">
+                            <button
+                                type="button"
+                                onClick={saveBar.onDiscard}
+                                disabled={saveBar.saving}
+                                className="h-7 rounded-lg bg-white/15 px-3 text-xs font-semibold text-white hover:bg-white/25"
+                            >
+                                Discard
+                            </button>
+                            <button
+                                type="button"
+                                onClick={saveBar.onSave}
+                                disabled={saveBar.saving}
+                                className="h-7 rounded-lg bg-white px-3 text-xs font-semibold text-ink hover:bg-neutral-200 disabled:opacity-60"
+                            >
+                                {saveBar.saving ? 'Saving' : 'Save'}
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <>
+                        <div className="flex min-w-0 flex-1 justify-center">
+                            <Finder />
+                        </div>
+                        <a
+                            href="/"
+                            className="hidden h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white md:flex md:w-56 md:justify-end"
+                        >
+                            View store <ExternalLink size={14} />
+                        </a>
+                    </>
+                )}
             </header>
 
             <nav
                 aria-label="Admin"
                 className={cx(
-                    'fixed inset-y-0 left-0 z-30 w-full flex-col gap-4 bg-frame p-4 transition-[width] duration-200 md:flex',
-                    mini ? 'md:w-[68px] md:items-center' : 'md:w-64',
-                    open ? 'top-14 flex' : 'hidden',
+                    'fixed bottom-0 left-0 top-14 z-30 w-full flex-col overflow-y-auto bg-nav p-3 md:flex md:w-60',
+                    open ? 'flex' : 'hidden',
                 )}
             >
-                <div className={cx('hidden h-9 items-center justify-between gap-2 md:flex', mini && 'md:flex-col md:h-auto md:gap-3')}>
-                    {mini ? tile : brand}
-                    {toggle}
-                </div>
+                <ul className="space-y-0.5">{links.filter(allowed).map(entry)}</ul>
 
-                <div className={mini ? 'md:hidden' : ''}>
-                    <Finder onPick={() => setOpen(false)} />
-                </div>
-
-                {mini && (
-                    <button
-                        type="button"
-                        aria-label="Search the store"
-                        title="Search (⌘K)"
-                        onClick={search}
-                        className="hidden size-9 items-center justify-center rounded-xl text-white/70 ring-1 ring-white/10 hover:bg-white/5 hover:text-white md:flex"
-                    >
-                        <Search size={17} />
-                    </button>
+                {shownChannels.length > 0 && (
+                    <>
+                        <p className="mb-1 mt-5 px-2 text-xs font-medium text-subtle">Sales channels</p>
+                        <ul className="space-y-0.5">{shownChannels.map(entry)}</ul>
+                    </>
                 )}
 
-                <ul className="space-y-1">
-                    {links.filter((link) => !link.needs || can(...link.needs)).map(({ to, label: text, icon: Icon, count }) => (
-                        <li key={to} className="relative">
-                            <Link
-                                to={to}
-                                onClick={() => setOpen(false)}
-                                aria-current={active(to) ? 'page' : undefined}
-                                aria-label={text}
-                                title={mini ? text : undefined}
-                                className={item(active(to))}
-                            >
-                                <Icon size={17} className={cx('shrink-0', active(to) && 'text-flame')} />
-                                <span className={label}>{text}</span>
-                                {count && meta?.stats?.[count] > 0 && (
-                                    <>
-                                        <span className={cx('ml-auto rounded-md bg-white/10 px-1.5 text-xs text-white', label)}>
-                                            {meta.stats[count]}
-                                        </span>
-                                        {mini && <span className="absolute right-1 top-1 hidden size-2 rounded-full bg-flame md:block" />}
-                                    </>
-                                )}
-                            </Link>
-                        </li>
-                    ))}
+                <ul className="mt-auto space-y-0.5 pt-5">
+                    {can('products.read', 'inventory.adjust', 'staff.manage', 'settings') && entry({ to: '/settings', label: 'Settings', icon: Settings })}
                 </ul>
-
-                <div className="mt-auto space-y-1">
-                    <a href="/" aria-label="View site" title={mini ? 'View site' : undefined} className={item(false)}>
-                        <ExternalLink size={17} className="shrink-0" />
-                        <span className={label}>View site</span>
-                    </a>
-                    <p className={cx('px-3 text-xs text-white/35', label)}>v{meta?.version}</p>
-                </div>
+                <p className="px-2 pt-2 text-[11px] text-subtle">
+                    {meta?.role ? `${meta.role} · ` : ''}Shoply {meta?.version}
+                </p>
             </nav>
 
-            <main className="min-h-[calc(100vh-3.5rem)] rounded-t-2xl bg-canvas md:my-2 md:mr-2 md:min-h-[calc(100vh-1rem)] md:rounded-2xl">
+            <main className="min-h-[calc(100vh-3.5rem)]">
                 {meta?.unguarded && (
-                    <p role="alert" className="rounded-t-2xl bg-flame px-5 py-2.5 text-[13px] font-medium text-ink md:rounded-t-2xl">
-                        Anyone who can reach this app can open this admin, because no guard is set and debug mode is on. Add a{' '}
-                        <code className="font-mono">guard</code> to <code className="font-mono">config/shop.php</code> before you go live.
-                    </p>
+                    <div className="mx-auto max-w-[80rem] px-4 pt-5 sm:px-6">
+                        <Banner title="This admin is open to anyone">
+                            <p>
+                                No guard is set and debug mode is on, so anyone who can reach this app can open the admin. Add a{' '}
+                                <code className="font-mono">guard</code> to <code className="font-mono">config/shop.php</code> before you go live.
+                            </p>
+                        </Banner>
+                    </div>
                 )}
                 {children}
             </main>

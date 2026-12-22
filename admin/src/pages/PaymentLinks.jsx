@@ -62,7 +62,7 @@ export default function PaymentLinks() {
             text="Share a link, the customer pays on a hosted page, and the order shows up in Orders."
             actions={
                 !creating && (
-                    <Button tone="accent" onClick={() => setCreating(true)}>
+                    <Button tone="primary" onClick={() => setCreating(true)}>
                         New link
                     </Button>
                 )

@@ -61,7 +61,7 @@ export default function StockAdjust({ product, onChange }) {
                 {loading || !data ? (
                     <Loading />
                 ) : data.adjustments.length === 0 ? (
-                    <p className="p-5 text-subtle">No stock changes yet.</p>
+                    <p className="p-4 text-subtle">No stock changes yet.</p>
                 ) : (
                     <InventoryLedger rows={data.adjustments} activities={data.activities} />
                 )}

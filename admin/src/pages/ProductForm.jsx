@@ -4,7 +4,7 @@ import { api, base } from '../api';
 import { Link, navigate } from '../router';
 import { date, useLoad, useStore } from '../store';
 import StockAdjust from './StockAdjust';
-import { Aside, Button, Card, Checkbox, Field, Input, Loading, Page, Status, Textarea } from '../ui';
+import { Aside, Button, Card, Checkbox, Field, Input, Loading, Modal, Page, Status, Textarea } from '../ui';
 
 const blank = {
     name: '',
@@ -19,7 +19,7 @@ const blank = {
 };
 
 export default function ProductForm({ id }) {
-    const { money, notify, refresh } = useStore();
+    const { money, notify, refresh, setSaveBar } = useStore();
     const { data, loading } = useLoad(id ? `/products/${id}` : '/categories');
     const { data: allCategories } = useLoad('/categories');
 
@@ -31,6 +31,8 @@ export default function ProductForm({ id }) {
     const [files, setFiles] = useState([]);
     const [errors, setErrors] = useState({});
     const [saving, setSaving] = useState(false);
+    const [removing, setRemoving] = useState(false);
+    const [saved, setSaved] = useState(null);
     const picker = useRef(null);
 
     const product = id ? data?.product : null;
@@ -40,22 +42,31 @@ export default function ProductForm({ id }) {
             return;
         }
 
-        setForm({
+        const loaded = {
             name: product.name,
             sku: product.sku ?? '',
             barcode: product.barcode ?? '',
             description: product.description ?? '',
-            price: product.price,
+            price: String(product.price),
             track_stock: product.track_stock,
             stock: product.stock,
             physical: product.physical,
             is_featured: product.is_featured,
-        });
-        setCategories(product.categories.map((category) => category.title));
+        };
+        const titles = product.categories.map((category) => category.title);
+
+        setForm(loaded);
+        setCategories(titles);
         setTiers(product.price_tiers ?? []);
         setKept(product.images ?? []);
         setFiles([]);
+        setSaved(JSON.stringify([loaded, titles, product.price_tiers ?? [], product.images ?? [], 0]));
     }, [product]);
+
+    // what is on screen, as text, so a change is easy to spot
+    const snapshot = JSON.stringify([form, categories, tiers, kept, files.length]);
+
+    const dirty = Boolean(id) && saved !== null && saved !== snapshot;
 
     const set = (key) => (event) =>
         setForm({ ...form, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value });
@@ -84,17 +95,18 @@ export default function ProductForm({ id }) {
         files.forEach((file) => body.append('images[]', file));
 
         try {
-            const saved = await api.post(id ? `/products/${id}` : '/products', body);
+            const result = await api.post(id ? `/products/${id}` : '/products', body);
 
-            notify(id ? 'Product saved' : 'Product added');
+            notify(id ? 'Product saved' : 'Product created');
             refresh();
 
             if (id) {
-                setTiers(saved.price_tiers ?? []);
-                setKept(saved.images ?? []);
+                setTiers(result.price_tiers ?? []);
+                setKept(result.images ?? []);
                 setFiles([]);
+                setSaved(JSON.stringify([form, categories, result.price_tiers ?? [], result.images ?? [], 0]));
             } else {
-                navigate(`/products/${saved.id}`);
+                navigate(`/products/${result.id}`);
             }
         } catch (error) {
             setErrors(error.errors ?? {});
@@ -103,6 +115,24 @@ export default function ProductForm({ id }) {
             setSaving(false);
         }
     };
+
+    const discard = () => {
+        const [oldForm, oldCategories, oldTiers, oldKept] = JSON.parse(saved);
+
+        setForm(oldForm);
+        setCategories(oldCategories);
+        setTiers(oldTiers);
+        setKept(oldKept);
+        setFiles([]);
+        setErrors({});
+    };
+
+    // unsaved changes take over the top bar, the way Shopify's admin does it
+    useEffect(() => {
+        setSaveBar(dirty ? { onSave: save, onDiscard: discard, saving } : null);
+
+        return () => setSaveBar(null);
+    }, [dirty, saving, snapshot]);
 
     const remove = async () => {
         const result = await api.delete(`/products/${id}`);
@@ -144,27 +174,29 @@ export default function ProductForm({ id }) {
         <Page
             narrow
             back="/products"
-            title={product ? product.name : 'Add product'}
+            title={product ? form.name || product.name : 'Add product'}
             badge={product && <Status value={product.status} />}
             actions={
                 <>
-                    {product?.status === 'archived' && <Button onClick={unarchive}>Unarchive</Button>}
+                    {product?.status === 'archived' && <Button onClick={unarchive}>Unarchive product</Button>}
                     {product?.status === 'active' && (
-                        <Button tone="danger" onClick={remove}>
-                            {product.units_sold > 0 ? 'Archive' : 'Delete'}
+                        <Button tone="danger" onClick={() => setRemoving(true)}>
+                            {product.units_sold > 0 ? 'Archive product' : 'Delete product'}
                         </Button>
                     )}
-                    <Button tone="primary" onClick={save} disabled={saving}>
-                        {saving ? 'Saving' : 'Save'}
-                    </Button>
+                    {!id && (
+                        <Button tone="primary" onClick={save} disabled={saving}>
+                            {saving ? 'Saving' : 'Save'}
+                        </Button>
+                    )}
                 </>
             }
         >
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <div className="min-w-0 space-y-5 lg:col-span-2">
+                <div className="min-w-0 space-y-4 lg:col-span-2">
                     <Card>
                         <div className="space-y-4">
-                            <Field label="Name" error={errors.name}>
+                            <Field label="Title" error={errors.name}>
                                 <Input value={form.name} onChange={set('name')} placeholder="Short sleeve t-shirt" />
                             </Field>
                             <Field label="Description">
@@ -173,8 +205,8 @@ export default function ProductForm({ id }) {
                         </div>
                     </Card>
 
-                    <Card title="Photos">
-                        <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
+                    <Card title="Media">
+                        <div className="mt-1 grid grid-cols-3 gap-3 sm:grid-cols-4">
                             {kept.map((url) => (
                                 <Photo key={url} src={url} onRemove={() => setKept(kept.filter((item) => item !== url))} />
                             ))}
@@ -188,10 +220,10 @@ export default function ProductForm({ id }) {
                             <button
                                 type="button"
                                 onClick={() => picker.current.click()}
-                                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-neutral-300 text-subtle hover:bg-wash"
+                                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[#8a8a8a] text-subtle hover:bg-wash"
                             >
                                 <ImagePlus size={18} />
-                                <span className="text-xs font-medium">Add photo</span>
+                                <span className="text-xs font-medium">Add image</span>
                             </button>
                         </div>
                         <input
@@ -208,26 +240,26 @@ export default function ProductForm({ id }) {
                     </Card>
 
                     <Card title="Pricing">
-                        <div className="mt-3 max-w-xs">
+                        <div className="mt-1 max-w-xs">
                             <Field label="Price" error={errors.price}>
                                 <Input type="number" min="0" step="0.01" value={form.price} onChange={set('price')} placeholder="0.00" />
                             </Field>
                         </div>
 
                         <div className="mt-5 border-t pt-4">
-                            <p className="font-medium">Quantity prices</p>
-                            <p className="text-subtle">For wholesale buyers. Someone who buys this many or more pays the lower price for each one.</p>
+                            <p className="font-semibold">Quantity price breaks</p>
+                            <p className="text-subtle">For wholesale buyers. Customers who buy this many or more pay the lower price for each one.</p>
 
                             {tiers.length > 0 && (
                                 <ul className="mt-3 space-y-2">
                                     {tiers.map((tier, index) => (
                                         <li key={index} className="flex items-end gap-2">
                                             <div className="w-32">
-                                                <Field label={index === 0 ? 'From quantity' : undefined}>
+                                                <Field label={index === 0 ? 'Minimum quantity' : undefined}>
                                                     <Input
                                                         type="number"
                                                         min="2"
-                                                        aria-label="From quantity"
+                                                        aria-label="Minimum quantity"
                                                         value={tier.min}
                                                         onChange={(event) => setTiers(tiers.map((item, at) => (at === index ? { ...item, min: event.target.value } : item)))}
                                                         placeholder="12"
@@ -235,19 +267,19 @@ export default function ProductForm({ id }) {
                                                 </Field>
                                             </div>
                                             <div className="w-40">
-                                                <Field label={index === 0 ? 'Price each' : undefined}>
+                                                <Field label={index === 0 ? 'Price per item' : undefined}>
                                                     <Input
                                                         type="number"
                                                         min="0"
                                                         step="0.01"
-                                                        aria-label="Price each"
+                                                        aria-label="Price per item"
                                                         value={tier.price}
                                                         onChange={(event) => setTiers(tiers.map((item, at) => (at === index ? { ...item, price: event.target.value } : item)))}
                                                         placeholder="0.00"
                                                     />
                                                 </Field>
                                             </div>
-                                            <Button aria-label="Remove this quantity price" onClick={() => setTiers(tiers.filter((_, at) => at !== index))}>
+                                            <Button aria-label="Remove this price break" onClick={() => setTiers(tiers.filter((_, at) => at !== index))}>
                                                 <X size={14} />
                                             </Button>
                                         </li>
@@ -255,17 +287,16 @@ export default function ProductForm({ id }) {
                                 </ul>
                             )}
 
-                            {errors.price_tiers && <p className="mt-2 text-[13px] text-ember">{errors.price_tiers}</p>}
+                            {errors.price_tiers && <p className="mt-2 text-[13px] text-[#8e1f0b]">{errors.price_tiers}</p>}
 
                             <Button className="mt-3" onClick={() => setTiers([...tiers, { min: '', price: '' }])}>
-                                <Plus size={14} /> Add quantity price
+                                <Plus size={14} /> Add price break
                             </Button>
                         </div>
                     </Card>
 
                     <Card
-                        title="Identifiers"
-                        text="Used to find the product at the till and to scan it."
+                        title="Inventory"
                         action={
                             product && (product.sku || product.barcode) && (
                                 <Button className="-mt-1" onClick={() => window.open(`${base}/labels?ids=${product.id}`, '_blank', 'noreferrer')}>
@@ -274,9 +305,23 @@ export default function ProductForm({ id }) {
                             )
                         }
                     >
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="mt-1 space-y-4">
+                            <Checkbox
+                                label="Track quantity"
+                                hint="Stock goes down with each order and the product stops selling at zero."
+                                checked={form.track_stock}
+                                onChange={set('track_stock')}
+                            />
+                            {form.track_stock && !product && (
+                                <div className="max-w-xs">
+                                    <Field label="Quantity">
+                                        <Input type="number" min="0" value={form.stock} onChange={set('stock')} />
+                                    </Field>
+                                </div>
+                            )}
+                            <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
                             <Field
-                                label="SKU"
+                                label="SKU (Stock Keeping Unit)"
                                 error={errors.sku}
                                 hint={form.sku || form.barcode ? undefined : 'No barcode on the product? Give it a SKU, then print a label the scanner can read.'}
                             >
@@ -287,27 +332,15 @@ export default function ProductForm({ id }) {
                                     )}
                                 </div>
                             </Field>
-                            <Field label="Barcode" error={errors.barcode}>
-                                <Input value={form.barcode} onChange={set('barcode')} placeholder="EAN or UPC" inputMode="numeric" />
+                            <Field label="Barcode (ISBN, UPC, GTIN, etc.)" error={errors.barcode}>
+                                <Input value={form.barcode} onChange={set('barcode')} inputMode="numeric" />
                             </Field>
+                            </div>
                         </div>
                     </Card>
 
-                    <Card title="Inventory">
-                        <div className="mt-3 space-y-3">
-                            <Checkbox
-                                label="Track quantity"
-                                hint="Stock goes down with each order and the product stops selling at zero."
-                                checked={form.track_stock}
-                                onChange={set('track_stock')}
-                            />
-                            {form.track_stock && !product && (
-                                <div className="max-w-xs">
-                                    <Field label="In stock">
-                                        <Input type="number" min="0" value={form.stock} onChange={set('stock')} />
-                                    </Field>
-                                </div>
-                            )}
+                    <Card title="Shipping">
+                        <div className="mt-1">
                             <Checkbox label="This is a physical product" checked={form.physical} onChange={set('physical')} />
                         </div>
                     </Card>
@@ -316,10 +349,10 @@ export default function ProductForm({ id }) {
 
                     {product && data.orders.length > 0 && (
                         <Card title="Recent orders" flush>
-                            <ul className="mt-3 p-2">
+                            <ul className="mt-2 divide-y border-t">
                                 {data.orders.map((order) => (
                                     <li key={order.id}>
-                                        <Link to={`/orders/${order.id}`} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-wash">
+                                        <Link to={`/orders/${order.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-wash">
                                             <span className="font-semibold">#{order.id}</span>
                                             <span>{order.customer?.name}</span>
                                             <span className="text-subtle">{date(order.created_at)}</span>
@@ -337,7 +370,7 @@ export default function ProductForm({ id }) {
 
                 <div>
                     {product && (
-                        <Aside title="Sales">
+                        <Aside title="Status">
                             <div className="flex items-center justify-between">
                                 <Status value={product.status} />
                                 <span className="text-subtle">{product.units_sold ?? 0} sold</span>
@@ -345,11 +378,11 @@ export default function ProductForm({ id }) {
                         </Aside>
                     )}
 
-                    <Aside title="Categories">
+                    <Aside title="Product organization">
                         <div className="space-y-3">
                             <Input
-                                aria-label="Add a category"
-                                placeholder="Type and press Enter"
+                                aria-label="Category"
+                                placeholder="Add a category, then press Enter"
                                 value={categoryDraft}
                                 list="shop-categories"
                                 onChange={(event) => setCategoryDraft(event.target.value)}
@@ -385,10 +418,10 @@ export default function ProductForm({ id }) {
                         </div>
                     </Aside>
 
-                    <Aside title="Storefront">
+                    <Aside title="Publishing">
                         <div>
                             <Checkbox
-                                label="Featured product"
+                                label="Featured on Online Store"
                                 hint="Marks the product so your storefront can highlight it."
                                 checked={form.is_featured}
                                 onChange={set('is_featured')}
@@ -397,6 +430,27 @@ export default function ProductForm({ id }) {
                     </Aside>
                 </div>
             </div>
+
+            {removing && (
+                <Modal
+                    title={product.units_sold > 0 ? `Archive ${product.name}?` : `Delete ${product.name}?`}
+                    onClose={() => setRemoving(false)}
+                    footer={
+                        <>
+                            <Button onClick={() => setRemoving(false)}>Cancel</Button>
+                            <Button tone="danger" onClick={remove}>
+                                {product.units_sold > 0 ? 'Archive product' : 'Delete product'}
+                            </Button>
+                        </>
+                    }
+                >
+                    <p>
+                        {product.units_sold > 0
+                            ? "Archiving hides this product from your sales channels. It stays on past orders, and you can unarchive it at any time."
+                            : "This can't be undone."}
+                    </p>
+                </Modal>
+            )}
         </Page>
     );
 }

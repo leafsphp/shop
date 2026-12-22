@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { api } from '../api';
 import { useLoad, useStore } from '../store';
-import { Button, Card, Checkbox, Empty, Field, Input, Loading, Modal, Page, Table, Td, Th } from '../ui';
+import { Button, Card, Checkbox, Empty, Field, Input, Loading, Modal, Page, Status, Table, Td, Th } from '../ui';
 
 const blank = { name: '', fee: '', note: '', active: true };
 
@@ -22,7 +22,7 @@ export default function Delivery() {
 
         try {
             await api.post(editing.id ? `/delivery-zones/${editing.id}` : '/delivery-zones', editing);
-            notify(editing.id ? 'Delivery area saved' : 'Delivery area added');
+            notify(editing.id ? 'Delivery zone saved' : 'Delivery zone added');
             setEditing(null);
             reload();
         } catch (error) {
@@ -34,7 +34,7 @@ export default function Delivery() {
 
     const remove = async () => {
         await api.delete(`/delivery-zones/${editing.id}`);
-        notify('Delivery area removed');
+        notify('Delivery zone deleted');
         setEditing(null);
         reload();
     };
@@ -43,12 +43,12 @@ export default function Delivery() {
         <Page
             narrow
             back="/settings"
-            title="Delivery areas"
-            text="Where you deliver and what each area costs. The fee is added to the order at checkout."
+            title="Shipping and delivery"
+            text="Local delivery zones and what each one costs. The rate is added to the order at checkout."
             actions={
                 can('settings') && (
                     <Button tone="primary" onClick={() => setEditing(blank)}>
-                        Add area
+                        Add zone
                     </Button>
                 )
             }
@@ -59,17 +59,17 @@ export default function Delivery() {
                 ) : zones.length === 0 ? (
                     <Empty
                         icon={MapPin}
-                        title="No delivery areas yet"
-                        text="Without areas, delivery is free and goes anywhere. Add one to start charging for it."
+                        title="Add a delivery zone"
+                        text="Without zones, delivery is free and goes anywhere. Add one to start charging for it."
                     />
                 ) : (
                     <Table
                         head={
                             <>
-                                <Th>Area</Th>
+                                <Th>Zone</Th>
                                 <Th>Note</Th>
-                                <Th className="text-right">Fee</Th>
-                                <Th>Offered</Th>
+                                <Th className="text-right">Rate</Th>
+                                <Th>Status</Th>
                             </>
                         }
                     >
@@ -78,7 +78,9 @@ export default function Delivery() {
                                 <Td className="font-semibold">{zone.name}</Td>
                                 <Td className="text-subtle">{zone.note}</Td>
                                 <Td className="text-right tabular-nums">{zone.fee > 0 ? money(zone.fee) : 'Free'}</Td>
-                                <Td>{zone.active ? 'Yes' : 'Paused'}</Td>
+                                <Td>
+                                    <Status value={zone.active ? 'active' : 'paused'} />
+                                </Td>
                             </tr>
                         ))}
                     </Table>
@@ -87,13 +89,13 @@ export default function Delivery() {
 
             {editing && (
                 <Modal
-                    title={editing.id ? 'Edit delivery area' : 'Add delivery area'}
+                    title={editing.id ? 'Edit delivery zone' : 'Add delivery zone'}
                     onClose={() => setEditing(null)}
                     footer={
                         <>
                             {editing.id && (
                                 <Button tone="danger" onClick={remove} className="mr-auto">
-                                    Remove
+                                    Delete zone
                                 </Button>
                             )}
                             <Button onClick={() => setEditing(null)}>Cancel</Button>
@@ -103,16 +105,16 @@ export default function Delivery() {
                         </>
                     }
                 >
-                    <Field label="Area" error={errors.name}>
+                    <Field label="Zone name" error={errors.name}>
                         <Input value={editing.name} onChange={set('name')} placeholder="Osu and Labone" />
                     </Field>
-                    <Field label="Delivery fee" error={errors.fee}>
+                    <Field label="Rate" error={errors.fee}>
                         <Input type="number" min="0" step="0.01" value={editing.fee} onChange={set('fee')} placeholder="0.00" />
                     </Field>
-                    <Field label="Note" hint="Optional. Shown to the customer next to the area, like how long it takes.">
+                    <Field label="Note" hint="Optional. Shown to the customer next to the zone, like how long it takes.">
                         <Input value={editing.note} onChange={set('note')} placeholder="Same day" />
                     </Field>
-                    <Checkbox label="Offer this area at checkout" checked={editing.active} onChange={set('active')} />
+                    <Checkbox label="Offer this zone at checkout" checked={editing.active} onChange={set('active')} />
                 </Modal>
             )}
         </Page>

@@ -1,31 +1,32 @@
 import { Users } from 'lucide-react';
 import { navigate } from '../router';
 import { useLoad, useStore } from '../store';
-import { Avatar, Card, Empty, Loading, Page, Table, Td, Th } from '../ui';
+import { Card, Empty, Loading, Page, Table, Td, Th } from '../ui';
 
 export default function Customers() {
     const { money } = useStore();
     const { data: customers, loading } = useLoad('/customers');
 
     return (
-        <Page title="Customers" text="Everyone who has ordered from your store.">
+        <Page title="Customers">
             <Card flush>
                 {loading ? (
                     <Loading />
                 ) : customers.length === 0 ? (
                     <Empty
                         icon={Users}
-                        title="No customers yet"
-                        text="Everyone who places an order is saved here with their order history."
+                        title="Everything customers-related in one place"
+                        text="Customers are added here when they place an order, with their contact details and order history."
                     />
                 ) : (
                     <Table
                         head={
                             <>
-                                <Th>Customer</Th>
+                                <Th>Customer name</Th>
                                 <Th>Contact</Th>
-                                <Th className="text-right">Orders</Th>
-                                <Th className="text-right">Spent</Th>
+                                <Th>Location</Th>
+                                <Th>Orders</Th>
+                                <Th className="text-right">Amount spent</Th>
                             </>
                         }
                     >
@@ -35,16 +36,14 @@ export default function Customers() {
                                 tabIndex={0}
                                 onClick={() => navigate(`/customers/${customer.id}`)}
                                 onKeyDown={(event) => event.key === 'Enter' && navigate(`/customers/${customer.id}`)}
-                                className="cursor-pointer hover:bg-hover focus:bg-hover focus:outline-none"
+                                className="cursor-pointer hover:bg-wash focus:bg-wash focus:outline-none"
                             >
-                                <Td>
-                                    <span className="flex items-center gap-3 font-semibold">
-                                        <Avatar name={customer.name} />
-                                        {customer.name}
-                                    </span>
-                                </Td>
+                                <Td className="font-semibold">{customer.name}</Td>
                                 <Td className="text-subtle">{customer.email || customer.phone}</Td>
-                                <Td className="text-right tabular-nums">{customer.orders_count}</Td>
+                                <Td className="text-subtle">{[customer.city, customer.country].filter(Boolean).join(', ')}</Td>
+                                <Td>
+                                    {customer.orders_count} {customer.orders_count === 1 ? 'order' : 'orders'}
+                                </Td>
                                 <Td className="text-right tabular-nums">{money(customer.spent)}</Td>
                             </tr>
                         ))}

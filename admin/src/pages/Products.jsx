@@ -3,20 +3,20 @@ import { ImageIcon, Package, Search } from 'lucide-react';
 import { base } from '../api';
 import { navigate } from '../router';
 import { useLoad, useStore } from '../store';
-import { Button, Card, Empty, Input, Loading, Page, Status, Table, Tabs, Td, Th } from '../ui';
+import { Badge, Button, Card, Empty, Input, Loading, Page, Status, Table, Tabs, Td, Th } from '../ui';
 
-export function Thumb({ src, size = 'size-11' }) {
+export function Thumb({ src, size = 'size-10' }) {
     return src ? (
-        <img src={src} alt="" className={`${size} shrink-0 rounded-xl object-cover ring-1 ring-black/10`} />
+        <img src={src} alt="" className={`${size} shrink-0 rounded-lg object-cover ring-1 ring-black/10`} />
     ) : (
-        <div className={`${size} flex shrink-0 items-center justify-center rounded-xl bg-wash text-neutral-400 ring-1 ring-black/5`}>
+        <div className={`${size} flex shrink-0 items-center justify-center rounded-lg bg-wash text-neutral-400 ring-1 ring-black/10`}>
             <ImageIcon size={15} />
         </div>
     );
 }
 
 export const stockLabel = (product) =>
-    product.track_stock ? (product.stock > 0 ? `${product.stock} in stock` : 'Out of stock') : 'Not tracked';
+    product.track_stock ? `${product.stock} in stock` : 'Inventory not tracked';
 
 export default function Products() {
     const { money, can } = useStore();
@@ -39,14 +39,13 @@ export default function Products() {
     return (
         <Page
             title="Products"
-            text="Everything your store sells, with stock and sales."
             actions={
                 can('products.write') && (
                     <>
                         <Button onClick={() => window.open(`${base}/labels?ids=${shown.filter((product) => product.status === 'active').map((product) => product.id).join(',')}`, '_blank', 'noreferrer')}>
                             Print labels
                         </Button>
-                        <Button to="/import">Import from Shopify</Button>
+                        <Button to="/import">Import</Button>
                         <Button tone="primary" to="/products/new">
                             Add product
                         </Button>
@@ -61,16 +60,16 @@ export default function Products() {
                     <Empty
                         icon={Package}
                         title="Add your products"
-                        text="Start with a name and a price. Photos, stock and categories can follow."
+                        text="Start by stocking your store with products your customers will love."
                         action={
-                            <Button tone="accent" to="/products/new">
+                            <Button tone="primary" to="/products/new">
                                 Add product
                             </Button>
                         }
                     />
                 ) : (
                     <>
-                        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2">
                             <Tabs
                                 value={status}
                                 onChange={setStatus}
@@ -81,12 +80,12 @@ export default function Products() {
                                 ]}
                             />
                             <div className="relative w-full sm:w-64">
-                                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+                                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle" />
                                 <Input
                                     type="search"
                                     aria-label="Search products"
                                     placeholder="Search products"
-                                    className="pl-10"
+                                    className="h-7 pl-8"
                                     value={search}
                                     onChange={(event) => setSearch(event.target.value)}
                                 />
@@ -94,7 +93,7 @@ export default function Products() {
                         </div>
 
                         {shown.length === 0 ? (
-                            <Empty title="No products match" text="Try another search or filter." />
+                            <Empty icon={Search} title="No products found" text="Try changing the filters or search term." />
                         ) : (
                             <Table
                                 head={
@@ -103,8 +102,8 @@ export default function Products() {
                                         <Th>Status</Th>
                                         <Th>Inventory</Th>
                                         <Th>Category</Th>
-                                        <Th className="text-right">Sold</Th>
                                         <Th className="text-right">Price</Th>
+                                        <Th className="text-right">Sold</Th>
                                     </>
                                 }
                             >
@@ -114,28 +113,26 @@ export default function Products() {
                                         tabIndex={0}
                                         onClick={() => navigate(`/products/${product.id}`)}
                                         onKeyDown={(event) => event.key === 'Enter' && navigate(`/products/${product.id}`)}
-                                        className="cursor-pointer hover:bg-hover focus:bg-hover focus:outline-none"
+                                        className="cursor-pointer hover:bg-wash focus:bg-wash focus:outline-none"
                                     >
                                         <Td>
                                             <div className="flex items-center gap-3">
                                                 <Thumb src={product.images?.[0]} />
-                                                <span>
-                                                    <span className="block font-semibold">{product.name}</span>
-                                                    {product.sku && <span className="block text-[13px] text-subtle">{product.sku}</span>}
-                                                </span>
+                                                <span className="font-semibold">{product.name}</span>
+                                                {product.price_tiers?.length > 0 && <Badge tone="info">Quantity prices</Badge>}
                                             </div>
                                         </Td>
                                         <Td>
                                             <Status value={product.status} />
                                         </Td>
-                                        <Td className={product.track_stock && product.stock < 1 ? 'text-ember' : 'text-subtle'}>
+                                        <Td className={product.track_stock && product.stock < 1 ? 'text-[#8e1f0b]' : 'text-subtle'}>
                                             {stockLabel(product)}
                                         </Td>
                                         <Td className="text-subtle">
                                             {product.categories.map((category) => category.title).join(', ')}
                                         </Td>
-                                        <Td className="text-right tabular-nums">{product.units_sold ?? 0}</Td>
                                         <Td className="text-right tabular-nums">{money(product.price)}</Td>
+                                        <Td className="text-right tabular-nums text-subtle">{product.units_sold ?? 0}</Td>
                                     </tr>
                                 ))}
                             </Table>

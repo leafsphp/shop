@@ -77,7 +77,7 @@ export default function NewOrder() {
             }
         >
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <div className="min-w-0 space-y-5 lg:col-span-2">
+                <div className="min-w-0 space-y-4 lg:col-span-2">
                     <Card title="Products">
                         {loading ? (
                             <Loading />
@@ -100,7 +100,7 @@ export default function NewOrder() {
                                     ))}
                                 </Select>
 
-                                {errors.items && <p className="text-[13px] text-ember">{errors.items}</p>}
+                                {errors.items && <p className="text-[13px] text-[#8e1f0b]">{errors.items}</p>}
 
                                 {lines.length > 0 && (
                                     <ul className="divide-y rounded-xl ring-1 ring-black/10">
@@ -189,20 +189,20 @@ export default function NewOrder() {
                         </div>
                     </Aside>
 
-                    <Aside title="Delivery">
+                    <Aside title="Shipping and delivery">
                         <div className="space-y-3">
-                            <Field label="How the customer gets it" error={errors.delivery}>
+                            <Field label="Delivery method" error={errors.delivery}>
                                 <Select value={method} onChange={(event) => setMethod(event.target.value)}>
                                     <option value="">Not set</option>
-                                    <option value="pickup">Pickup from the store</option>
-                                    <option value="delivery">Delivery</option>
+                                    <option value="pickup">Pickup in store</option>
+                                    <option value="delivery">Local delivery</option>
                                 </Select>
                             </Field>
                             {method === 'delivery' && offered.length > 0 && (
-                                <Field label="Delivery area">
+                                <Field label="Delivery zone">
                                     <Select value={zoneId} onChange={(event) => setZoneId(event.target.value)}>
                                         <option value="" disabled>
-                                            Choose an area
+                                            Select a zone
                                         </option>
                                         {offered.map((item) => (
                                             <option key={item.id} value={item.id}>
@@ -213,7 +213,7 @@ export default function NewOrder() {
                                 </Field>
                             )}
                             {method !== 'pickup' && (
-                                <Field label="Address">
+                                <Field label="Shipping address">
                                     <Textarea rows={3} value={address} onChange={(event) => setAddress(event.target.value)} />
                                 </Field>
                             )}

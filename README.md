@@ -46,6 +46,8 @@ The admin is then live at `/shop` in your app. Leaf MVC mounts it for you, so th
 
 ## What is in it
 
+The admin follows the layout and wording of Shopify's admin (Orders with payment and fulfillment status, Products, Customers, Settings), so someone who has run a Shopify store already knows where things are. The colours and type are Shoply's own.
+
 - **Admin** at `/shop`: products, orders, customers. It ships pre-built in `dist/`, so the host app needs no Node tooling.
 - **Admin API** at `/shop/api`: everything the admin does goes through it.
 - **Storefront API** at `/shop/storefront`: public endpoints for listing products and placing an order from your own pages.
@@ -57,7 +59,7 @@ Shoply is based on [Selll](https://github.com/selllhq/selll), an online store pl
 
 ## Staff and roles
 
-The `guard` decides who gets into the admin. Roles decide what they can do once they are in. Open Team in the admin to add staff and edit roles.
+The `guard` decides who gets into the admin. Roles decide what they can do once they are in. Open Settings, then Users and permissions, to add staff and edit roles.
 
 A role is a set of permissions:
 
@@ -172,7 +174,7 @@ For wholesale. On a product, under Pricing, add a quantity and a lower price: so
 
 ## Delivery
 
-An order can be picked up or delivered. Under Settings, Delivery areas, list the places you deliver to and what each costs. The fee is added to the order total and always comes from the area, never from the request.
+An order can be picked up or delivered. Under Settings, Shipping and delivery, list the zones you deliver to and what each costs. The rate is added to the order total and always comes from the zone, never from the request.
 
 ```js
 // your checkout page
@@ -190,7 +192,8 @@ await fetch('/shop/storefront/checkout', {
 ```
 
 - `method` is `delivery` or `pickup`. Leave `delivery` out and the order works as it always has.
-- With no delivery areas set up, delivery is free and needs only an address. Once there are areas, a delivery has to name one.
+- With no delivery zones set up, delivery is free and needs only an address. Once there are zones, a delivery has to name one.
+- A paid order closes itself when its delivery is marked delivered. Counter sales close as soon as they are paid, since the customer already has the goods.
 - On an order, Add update records where it is: preparing, ready for pickup, out for delivery, delivered or failed. Add the rider's name and phone and the customer sees them.
 - Every update is emailed and texted to the customer (see below), and shown on a page they can follow at `/shop/track/{token}`. Copy tracking link on the order gives you the link.
 - Updates fire `order.shipped`, and `order.delivered` when the status is delivered. Both carry the order and the update.
@@ -304,7 +307,7 @@ use Leaf\Shop\Services\Inventory;
 Inventory::record($product, 'manual_restock', ['available' => 10], ['note' => 'Supplier delivery']);
 ```
 
-On a product page, **Adjust** takes a change (use a minus to remove stock) and a reason, and needs `inventory.adjust`. The product's own history sits underneath. **Settings > Inventory adjustments** shows every adjustment with filters for product, type, person and date.
+On a product page, **Adjust** takes a change (use a minus to remove stock) and a reason, and needs `inventory.adjust`. The product's own history sits underneath. **Products > Inventory** shows every adjustment with filters for product, type, person and date.
 
 - `GET /shop/api/inventory` with `product_id`, `activity`, `user`, `from`, `to` and `page`
 - `GET /shop/api/products/{id}/inventory`

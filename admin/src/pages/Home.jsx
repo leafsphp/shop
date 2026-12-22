@@ -1,36 +1,28 @@
 import { useState } from 'react';
-import { Package, ShoppingBag, ShoppingCart, Users, Wallet } from 'lucide-react';
+import { ChevronRight, Package, ShoppingBag, Tag } from 'lucide-react';
 import { Link } from '../router';
 import { date, useStore } from '../store';
-import { Avatar, Button, Card, Empty, IconTile, Loading, Page } from '../ui';
+import { PaymentBadge } from '../status';
+import { Button, Card, Empty, Loading, Page } from '../ui';
 
-function Stat({ label, value, note, icon }) {
+function Stat({ label, value, note }) {
     return (
-        <div className="p-5">
-            <div className="flex items-center justify-between gap-3">
-                <p className="font-medium text-subtle">{label}</p>
-                <IconTile icon={icon} size="size-8" />
-            </div>
-            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{value}</p>
-            <p className="mt-1 text-subtle">{note}</p>
+        <div className="p-4">
+            <p className="font-medium underline decoration-black/20 decoration-dotted underline-offset-4">{label}</p>
+            <p className="mt-1.5 text-lg font-semibold tabular-nums">{value}</p>
+            <p className="mt-0.5 text-subtle">{note}</p>
         </div>
     );
 }
 
-/** One thing that needs doing today, with the button that does it */
-function Todo({ title, name, note, to, action }) {
+/** One thing that needs doing today: a row that opens the place to do it */
+function Todo({ icon: Icon, title, to }) {
     return (
-        <Card>
-            <h2 className="font-semibold">{title}</h2>
-            <div className="mt-3 flex items-center gap-3">
-                <Avatar name={name} />
-                <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{name}</span>
-                    <span className="block text-subtle">{note}</span>
-                </span>
-                <Button to={to}>{action}</Button>
-            </div>
-        </Card>
+        <Link to={to} className="flex items-center gap-2.5 rounded-xl bg-white px-4 py-3 font-semibold shadow-card hover:bg-wash">
+            <Icon size={16} className="shrink-0 text-subtle" />
+            <span className="flex-1">{title}</span>
+            <ChevronRight size={16} className="text-subtle" />
+        </Link>
     );
 }
 
@@ -117,8 +109,9 @@ export default function Home() {
 
     return (
         <Page
-            title={`Hello, ${meta.name}`}
-            text="Here is what is happening in your store."
+            narrow
+            title="Home"
+            text={`Here's what's happening with ${meta.name}.`}
             actions={
                 <>
                     <Button to="/orders/new">Create order</Button>
@@ -130,23 +123,19 @@ export default function Home() {
         >
             <div className="space-y-4">
                 {(waiting.length > 0 || low.length > 0) && (
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
                         {waiting.length > 0 && (
                             <Todo
-                                title={`${waiting.length} ${waiting.length === 1 ? 'order' : 'orders'} to process`}
-                                name={waiting[0].customer?.name}
-                                note={`${money(waiting[0].total)} · ${date(waiting[0].created_at)}`}
-                                to={`/orders/${waiting[0].id}`}
-                                action="View order"
+                                icon={ShoppingBag}
+                                title={`${waiting.length === 3 ? '3+' : waiting.length} ${waiting.length === 1 ? 'order' : 'orders'} to fulfill`}
+                                to="/orders"
                             />
                         )}
                         {low.length > 0 && (
                             <Todo
-                                title={`${low.length} ${low.length === 1 ? 'product needs' : 'products need'} restocking`}
-                                name={low[0].name}
-                                note={low[0].stock > 0 ? `${low[0].stock} left` : 'Out of stock'}
-                                to={`/products/${low[0].id}`}
-                                action="Restock"
+                                icon={Tag}
+                                title={`${low.length === 3 ? '3+' : low.length} ${low.length === 1 ? 'product is' : 'products are'} low on stock`}
+                                to={low.length === 1 ? `/products/${low[0].id}` : '/products'}
                             />
                         )}
                     </div>
@@ -154,10 +143,10 @@ export default function Home() {
 
                 <Card flush>
                     <div className="grid divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 [&>*:nth-child(n+3)]:max-lg:border-t">
-                        {can('finance.read') && <Stat label="Total sales" value={money(stats.revenue)} note={`${money(month)} in the last 30 days`} icon={Wallet} />}
-                        <Stat label="Products sold" value={stats.sold} note={`${stats.orders} orders in all`} icon={ShoppingCart} />
-                        <Stat label="Active products" value={stats.products} note="On your storefront" icon={Package} />
-                        <Stat label="Customers" value={stats.customers} note={`${stats.open_orders} open orders`} icon={Users} />
+                        {can('finance.read') && <Stat label="Total sales" value={money(stats.revenue)} note={`${money(month)} in the last 30 days`} />}
+                        <Stat label="Orders" value={stats.orders} note={`${stats.open_orders} open`} />
+                        <Stat label="Items sold" value={stats.sold} note={`${stats.products} active products`} />
+                        <Stat label="Customers" value={stats.customers} note="All time" />
                     </div>
                 </Card>
 
@@ -168,7 +157,7 @@ export default function Home() {
                             title="Add your first product"
                             text="Once a product is active it shows up on the storefront API and can be ordered."
                             action={
-                                <Button tone="accent" to="/products/new">
+                                <Button tone="primary" to="/products/new">
                                     Add product
                                 </Button>
                             }
@@ -178,14 +167,13 @@ export default function Home() {
 
                 <div className="grid gap-4 lg:grid-cols-5">
                     {can('finance.read') && (
-                        <Card title="Revenue over time" text="Paid and completed orders, last 30 days" className="lg:col-span-3">
+                        <Card title="Total sales over time" text="Last 30 days" className="lg:col-span-3">
                             <SalesChart sales={sales} money={money} />
                         </Card>
                     )}
 
                     <Card
                         title="Recent orders"
-                        text={orders.length ? `Latest ${orders.length} from your store` : undefined}
                         className="lg:col-span-2"
                         action={
                             <Button tone="plain" to="/orders" className="-mr-2 -mt-1">
@@ -197,25 +185,18 @@ export default function Home() {
                         {orders.length === 0 ? (
                             <Empty icon={ShoppingBag} title="No orders yet" text="New orders will appear here." />
                         ) : (
-                            <ul className="p-2 pt-3">
+                            <ul className="mt-2 divide-y border-t">
                                 {orders.map((order) => (
                                     <li key={order.id}>
-                                        <Link to={`/orders/${order.id}`} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-wash">
-                                            <Avatar name={order.customer?.name} />
+                                        <Link to={`/orders/${order.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-wash">
                                             <span className="min-w-0 flex-1">
-                                                <span className="block truncate font-medium">{order.customer?.name}</span>
-                                                <span className="block text-[13px] text-subtle">
-                                                    #{order.id} · {date(order.created_at)}
+                                                <span className="block truncate">
+                                                    <span className="font-semibold">#{order.id}</span> {order.customer?.name}
                                                 </span>
+                                                <span className="block truncate text-xs text-subtle">{date(order.created_at, true)}</span>
                                             </span>
-                                            <span
-                                                className={`font-semibold tabular-nums ${
-                                                    ['paid', 'completed'].includes(order.status) ? 'text-emerald-600' : 'text-subtle'
-                                                }`}
-                                            >
-                                                {['paid', 'completed'].includes(order.status) ? '+' : ''}
-                                                {money(order.total)}
-                                            </span>
+                                            <PaymentBadge order={order} />
+                                            <span className="w-20 text-right tabular-nums">{money(order.total)}</span>
                                         </Link>
                                     </li>
                                 ))}

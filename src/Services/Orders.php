@@ -197,6 +197,31 @@ class Orders
 
         Events::fire('order.paid', $order);
 
+        // nothing is left to do on a paid order the customer already has:
+        // a counter sale, or a delivery that arrived before the money did
+        if ($order->source === 'pos' || $order->delivery_status === 'delivered') {
+            static::complete($order);
+        }
+
+        return $order;
+    }
+
+    /**
+     * The customer has their goods: close the order and take its stock off hand.
+     * Safe to call twice.
+     */
+    public static function complete(Order $order): Order
+    {
+        if ($order->status === 'completed') {
+            return $order;
+        }
+
+        $order->update(['status' => 'completed']);
+
+        Inventory::fulfil($order);
+
+        Events::fire('order.completed', $order);
+
         return $order;
     }
 

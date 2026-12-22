@@ -3,10 +3,11 @@ import { Check, Copy, Mail, MessageSquare, Printer, Truck } from 'lucide-react';
 import { api } from '../api';
 import { Link } from '../router';
 import { date, useLoad, useStore } from '../store';
-import { Aside, Avatar, Button, Card, Field, Input, Loading, Modal, Page, Select, Status, Textarea } from '../ui';
+import { FulfillmentBadge, PaymentBadge, channel, deliveryMethod, isOpen } from '../status';
+import { Aside, Button, Card, Field, Input, Loading, Modal, Page, Row, Rows, Select, Textarea } from '../ui';
 import { Thumb } from './Products';
 
-const providers = { stripe: 'Stripe', paystack: 'Paystack', cash: 'Cash', terminal: 'Card terminal', transfer: 'Transfer' };
+const methods = { stripe: 'Stripe', paystack: 'Paystack', cash: 'Cash', terminal: 'Card terminal', transfer: 'Bank transfer', other: 'Manual' };
 
 const deliveryStatuses = {
     preparing: 'Preparing',
@@ -20,16 +21,17 @@ export default function Order({ id }) {
     const { meta, money, notify, refresh, can } = useStore();
     const { data: order, loading, setData } = useLoad(`/orders/${id}`);
     const { data: messages, reload: reloadMessages } = useLoad(`/messages?order_id=${id}`);
-    const [trackCopied, setTrackCopied] = useState(false);
     const [shipping, setShipping] = useState(false);
     const [confirming, setConfirming] = useState(false);
     const [link, setLink] = useState(null);
-    const [copied, setCopied] = useState(false);
+    const [copied, setCopied] = useState(null);
 
     if (loading) {
         return (
-            <Page title={`Order #${id}`} back="/orders" narrow>
-                <Loading />
+            <Page title={`#${id}`} back="/orders" narrow>
+                <Card flush>
+                    <Loading />
+                </Card>
             </Page>
         );
     }
@@ -37,10 +39,12 @@ export default function Order({ id }) {
     if (!order) {
         return (
             <Page title="Order not found" back="/orders" narrow>
-                <Card>This order does not exist.</Card>
+                <Card>There is no order with this number.</Card>
             </Page>
         );
     }
+
+    const fail = (error) => notify(Object.values(error.errors ?? {})[0] ?? error.message, 'error');
 
     const act = async (action, message) => {
         try {
@@ -51,7 +55,7 @@ export default function Order({ id }) {
             refresh();
             reloadMessages();
         } catch (error) {
-            notify(Object.values(error.errors ?? {})[0] ?? error.message, 'error');
+            fail(error);
         }
     };
 
@@ -61,8 +65,14 @@ export default function Order({ id }) {
 
             window.open(issued.url, '_blank', 'noreferrer');
         } catch (error) {
-            notify(Object.values(error.errors ?? {})[0] ?? error.message, 'error');
+            fail(error);
         }
+    };
+
+    const copy = async (what, text) => {
+        await navigator.clipboard?.writeText(text);
+        setCopied(what);
+        setTimeout(() => setCopied(null), 2000);
     };
 
     const paymentLink = async () => {
@@ -70,240 +80,232 @@ export default function Order({ id }) {
             const { url } = link ? { url: link } : await api.post(`/orders/${id}/payment-link`, {});
 
             setLink(url);
-            await navigator.clipboard?.writeText(url);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
+            copy('payment', url);
         } catch (error) {
-            notify(Object.values(error.errors ?? {})[0] ?? error.message, 'error');
+            fail(error);
         }
     };
 
-    const open = ['pending', 'paid'].includes(order.status);
+    const open = isOpen(order);
     const pending = order.status === 'pending';
+    const settled = ['paid', 'completed'].includes(order.status);
     const { customer } = order;
+    const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
+    const subtotal = order.total - (order.delivery_fee ?? 0);
+    const mayCancel = open && can('orders.write') && can(pending ? 'orders.write' : 'refunds');
+
+    // everything that happened to the order, newest first
+    const timeline = [
+        ...order.shipping_updates.map((update) => ({
+            at: update.created_at,
+            seq: update.id,
+            key: `update-${update.id}`,
+            title: deliveryStatuses[update.status] ?? 'Delivery update',
+            lines: [
+                update.message,
+                update.courier_name && `Rider ${update.courier_name}${update.courier_phone ? `, ${update.courier_phone}` : ''}`,
+                [update.carrier, update.tracking_id && `Tracking ${update.tracking_id}`].filter(Boolean).join(' · '),
+                update.estimated_delivery_date && `Expected ${date(update.estimated_delivery_date)}`,
+            ].filter(Boolean),
+        })),
+        ...(messages ?? []).map((message) => ({
+            at: message.created_at,
+            seq: message.id,
+            key: `message-${message.id}`,
+            icon: message.channel === 'sms' ? MessageSquare : Mail,
+            failed: message.status === 'failed',
+            title:
+                message.status === 'failed'
+                    ? `${message.channel === 'sms' ? 'Text' : 'Email'} to ${message.recipient} was not sent`
+                    : `${message.channel === 'sms' ? 'Text' : 'Email'} sent to ${message.recipient}`,
+            lines: [message.subject || message.body, message.status === 'failed' && message.error].filter(Boolean),
+        })),
+        { at: order.created_at, seq: -1, key: 'created', title: `Order placed on ${channel(order)}`, lines: [] },
+    ].sort((a, b) => new Date(b.at) - new Date(a.at) || b.seq - a.seq);
 
     return (
         <Page
             narrow
             back="/orders"
-            title={`Order #${order.id}`}
-            badge={<Status value={order.status} />}
-            text={`${date(order.created_at, true)} · ${{ admin: 'Created by hand', pos: 'Point of sale', payment_link: 'Payment link' }[order.source] ?? 'Storefront'}`}
+            title={`#${order.id}`}
+            badge={
+                <>
+                    <PaymentBadge order={order} />
+                    <FulfillmentBadge order={order} />
+                </>
+            }
+            text={`${date(order.created_at, true)} from ${channel(order)}`}
             actions={
                 <>
-                    {order.receipt_url && (
-                        <Button onClick={() => window.open(`${order.receipt_url}?print=1`, '_blank', 'noreferrer')}>
-                            <Printer size={14} /> Receipt
+                    {mayCancel && (
+                        <Button tone="danger" onClick={() => setConfirming(true)}>
+                            Cancel order
                         </Button>
                     )}
-                    <Button onClick={invoice}>Invoice</Button>
-                    {open && (
-                        <>
-                            {can(pending ? 'orders.write' : 'refunds') && can('orders.write') && (
-                                <Button tone="danger" onClick={() => setConfirming(true)}>
-                                    Cancel order
-                                </Button>
-                            )}
-                            {can('orders.write') && pending && <Button onClick={() => act('paid', 'Order marked as paid')}>Mark as paid</Button>}
-                            {can('orders.write') && (
-                                <Button tone="primary" onClick={() => act('complete', 'Order completed')}>
-                                    Complete order
-                                </Button>
-                            )}
-                        </>
+                    {can('finance.read', 'orders.write') && <Button onClick={invoice}>Invoice</Button>}
+                    {order.receipt_url && (
+                        <Button onClick={() => window.open(`${order.receipt_url}?print=1`, '_blank', 'noreferrer')}>
+                            <Printer size={14} /> Print receipt
+                        </Button>
                     )}
                 </>
             }
         >
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <div className="min-w-0 space-y-5 lg:col-span-2">
-                    <Card title="Items" flush>
-                        <ul className="mt-2 divide-y px-5">
+                <div className="min-w-0 space-y-4 lg:col-span-2">
+                    <Card flush>
+                        <header className="flex flex-wrap items-center gap-2 px-4 pt-4">
+                            <FulfillmentBadge order={order} />
+                            {deliveryMethod(order) && <span className="text-subtle">{deliveryMethod(order)}</span>}
+                        </header>
+                        <ul className="mx-4 mt-3 divide-y rounded-lg ring-1 ring-line">
                             {order.items.map((item) => (
-                                <li key={item.id} className="flex items-center gap-3 py-3">
-                                    <Thumb src={item.product?.images?.[0]} />
+                                <li key={item.id} className="flex items-center gap-3 p-3">
+                                    <Thumb src={item.product?.images?.[0]} size="size-10" />
                                     <div className="min-w-0 flex-1">
                                         {item.product ? (
-                                            <Link to={`/products/${item.product_id}`} className="font-semibold hover:underline">
+                                            <Link to={`/products/${item.product_id}`} className="font-medium hover:underline">
                                                 {item.name}
                                             </Link>
                                         ) : (
-                                            <span className="font-semibold">{item.name}</span>
+                                            <span className="font-medium">{item.name}</span>
                                         )}
-                                        <p className="text-subtle">
-                                            {money(item.amount)} × {item.quantity}
-                                        </p>
+                                        {item.product?.sku && <p className="text-subtle">SKU: {item.product.sku}</p>}
                                     </div>
-                                    <span className="tabular-nums">{money(item.amount * item.quantity)}</span>
+                                    <span className="whitespace-nowrap text-subtle tabular-nums">
+                                        {money(item.amount)} × {item.quantity}
+                                    </span>
+                                    <span className="w-24 text-right tabular-nums">{money(item.amount * item.quantity)}</span>
                                 </li>
                             ))}
                         </ul>
-                        {order.delivery_fee > 0 && (
-                            <div className="flex items-center justify-between border-t px-5 py-3">
-                                <span>Delivery{order.delivery_zone ? ` (${order.delivery_zone})` : ''}</span>
-                                <span className="tabular-nums">{money(order.delivery_fee)}</span>
-                            </div>
-                        )}
-                        <div className="mx-2 mb-2 flex items-center justify-between rounded-xl bg-wash px-4 py-3 text-base font-bold">
-                            <span>Total</span>
-                            <span className="tabular-nums">{money(order.total)}</span>
-                        </div>
+                        <footer className="flex flex-wrap justify-end gap-2 p-4">
+                            {open && can('orders.write') && (
+                                <>
+                                    <Button onClick={() => setShipping(true)}>
+                                        <Truck size={14} /> Add delivery update
+                                    </Button>
+                                    <Button tone="primary" onClick={() => act('complete', 'Order fulfilled')}>
+                                        Mark as fulfilled
+                                    </Button>
+                                </>
+                            )}
+                        </footer>
                     </Card>
 
-                    <Card
-                        title={order.fulfilment === 'pickup' ? 'Pickup' : 'Delivery'}
-                        text={order.delivery_status ? deliveryStatuses[order.delivery_status] : undefined}
-                        action={
-                            open && can('orders.write') && (
-                                <Button onClick={() => setShipping(true)} className="-mt-1">
-                                    <Truck size={15} /> Add update
+                    <Card flush>
+                        <header className="px-4 pt-4">
+                            <PaymentBadge order={order} />
+                        </header>
+                        <div className="mx-4 mt-3 rounded-lg p-3 ring-1 ring-line">
+                            <Rows>
+                                <Row label="Subtotal" note={`${units} ${units === 1 ? 'item' : 'items'}`}>
+                                    {money(subtotal)}
+                                </Row>
+                                {order.fulfilment === 'delivery' && (
+                                    <Row label="Shipping" note={order.delivery_zone ?? 'Local delivery'}>
+                                        {money(order.delivery_fee)}
+                                    </Row>
+                                )}
+                                <Row label="Total" strong>
+                                    {money(order.total)}
+                                </Row>
+                                <div className="border-t pt-2">
+                                    <Row label={settled ? 'Paid' : 'Balance'} note={settled ? (methods[order.payment_provider] ?? order.payment_provider) : undefined}>
+                                        {money(settled || pending ? order.total : 0)}
+                                    </Row>
+                                </div>
+                                {order.tendered != null && (
+                                    <Row label="Cash given" note={`Change ${money(order.tendered - order.total)}`}>
+                                        {money(order.tendered)}
+                                    </Row>
+                                )}
+                                {order.payment_reference && (
+                                    <Row label="Reference" note={order.payment_reference} />
+                                )}
+                            </Rows>
+                        </div>
+                        <footer className="flex flex-wrap items-center justify-end gap-2 p-4">
+                            {pending && meta && !meta.payments && (
+                                <p className="mr-auto text-subtle">Online payments are not set up, so mark the order as paid when the money is in.</p>
+                            )}
+                            {pending && meta?.payments && can('orders.write') && (
+                                <Button onClick={paymentLink}>
+                                    {copied === 'payment' ? <Check size={14} /> : <Copy size={14} />}
+                                    {copied === 'payment' ? 'Link copied' : 'Copy payment link'}
                                 </Button>
-                            )
-                        }
-                    >
-                        {order.shipping_updates.length === 0 ? (
-                            <p className="text-subtle">No updates yet. Each one you add is emailed and texted to the customer.</p>
-                        ) : (
-                            <ol className="mt-1 space-y-5 border-l-2 border-flame/40 pl-5">
-                                {[...order.shipping_updates].reverse().map((update) => (
-                                    <li key={update.id} className="relative">
-                                        <span className="absolute -left-[27px] top-1 size-3 rounded-full bg-flame ring-4 ring-white" />
-                                        <p className="font-medium">{deliveryStatuses[update.status] ?? 'Update'}</p>
-                                        {update.message && <p>{update.message}</p>}
-                                        <p className="text-subtle">
-                                            {[
-                                                update.courier_name && `Rider ${update.courier_name}${update.courier_phone ? `, ${update.courier_phone}` : ''}`,
-                                                update.carrier,
-                                                update.tracking_id && `Tracking ${update.tracking_id}`,
-                                                update.estimated_delivery_date && `Arrives ${date(update.estimated_delivery_date)}`,
-                                            ]
-                                                .filter(Boolean)
-                                                .join(' · ')}
-                                        </p>
-                                        <p className="text-[13px] text-subtle">{date(update.created_at, true)}</p>
-                                    </li>
-                                ))}
-                            </ol>
+                            )}
+                            {pending && can('orders.write') && (
+                                <Button tone="primary" onClick={() => act('paid', 'Order marked as paid')}>
+                                    Mark as paid
+                                </Button>
+                            )}
+                        </footer>
+                        {link && (
+                            <div className="px-4 pb-4">
+                                <Input readOnly aria-label="Payment link" value={link} onFocus={(event) => event.target.select()} />
+                            </div>
                         )}
                     </Card>
+
+                    <section>
+                        <h2 className="mb-3 px-1 text-sm font-semibold">Timeline</h2>
+                        <ol className="space-y-4 border-l-2 border-line pl-5">
+                            {timeline.map((event) => (
+                                <li key={event.key} className="relative">
+                                    <span className={`absolute -left-[26px] top-1.5 size-2.5 rounded-full ring-4 ring-canvas ${event.failed ? 'bg-ember' : 'bg-[#8a8a8a]'}`} />
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <p className={event.failed ? 'text-[#8e1f0b]' : ''}>{event.title}</p>
+                                        <time className="shrink-0 text-xs text-subtle">{date(event.at, true)}</time>
+                                    </div>
+                                    {event.lines.map((line) => (
+                                        <p key={line} className="line-clamp-2 text-subtle">
+                                            {line}
+                                        </p>
+                                    ))}
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
                 </div>
 
                 <div>
-                    <Aside title="Payment">
-                        <dl className="space-y-1.5">
-                            <div className="flex justify-between gap-3">
-                                <dt className="text-subtle">Status</dt>
-                                <dd className="font-medium">
-                                    {pending ? 'Awaiting payment' : ['paid', 'completed'].includes(order.status) ? 'Paid' : 'Not paid'}
-                                </dd>
-                            </div>
-                            {order.payment_provider && (
-                                <div className="flex justify-between gap-3">
-                                    <dt className="text-subtle">Paid by</dt>
-                                    <dd>{providers[order.payment_provider] ?? order.payment_provider}</dd>
-                                </div>
-                            )}
-                            {order.tendered != null && (
-                                <div className="flex justify-between gap-3">
-                                    <dt className="text-subtle">Cash given</dt>
-                                    <dd className="tabular-nums">
-                                        {money(order.tendered)}, change {money(order.tendered - order.total)}
-                                    </dd>
-                                </div>
-                            )}
-                            {order.payment_reference && (
-                                <div className="flex justify-between gap-3">
-                                    <dt className="shrink-0 text-subtle">Reference</dt>
-                                    <dd className="truncate font-mono text-[13px]" title={order.payment_reference}>
-                                        {order.payment_reference}
-                                    </dd>
-                                </div>
-                            )}
-                        </dl>
-
-                        {pending && meta?.payments && (
-                            <div className="mt-4 space-y-2">
-                                <Button onClick={paymentLink} className="w-full">
-                                    {copied ? <Check size={15} /> : <Copy size={15} />}
-                                    {copied ? 'Link copied' : 'Copy payment link'}
-                                </Button>
-                                {link && <Input readOnly aria-label="Payment link" value={link} onFocus={(event) => event.target.select()} />}
-                                <p className="text-[13px] text-subtle">Send this to the customer so they can pay online.</p>
-                            </div>
-                        )}
-
-                        {pending && meta && !meta.payments && (
-                            <p className="mt-3 text-[13px] text-subtle">
-                                Online payments are not set up for this store, so mark the order as paid once the money is in.
-                            </p>
-                        )}
+                    <Aside title="Notes">
+                        <p className="whitespace-pre-line text-subtle">{order.notes || 'No notes from customer'}</p>
                     </Aside>
 
                     <Aside title="Customer">
                         {customer ? (
-                            <Link to={`/customers/${customer.id}`} className="-mx-2 flex items-center gap-3 rounded-xl p-2 hover:bg-wash">
-                                <Avatar name={customer.name} />
-                                <span className="min-w-0">
-                                    <span className="block truncate font-semibold">{customer.name}</span>
-                                    <span className="block truncate text-subtle">{customer.email || customer.phone}</span>
-                                </span>
-                            </Link>
+                            <div className="space-y-3">
+                                <Link to={`/customers/${customer.id}`} className="font-medium underline decoration-black/30 underline-offset-2 hover:decoration-ink">
+                                    {customer.name}
+                                </Link>
+                                <div>
+                                    <h3 className="mb-1 font-semibold">Contact information</h3>
+                                    <p className="text-subtle">{customer.email || 'No email provided'}</p>
+                                    <p className="text-subtle">{customer.phone || 'No phone number'}</p>
+                                </div>
+                                <div>
+                                    <h3 className="mb-1 font-semibold">{order.fulfilment === 'pickup' ? 'Pickup' : 'Shipping address'}</h3>
+                                    {order.fulfilment === 'pickup' ? (
+                                        <p className="text-subtle">Collecting from the store</p>
+                                    ) : (
+                                        <p className="whitespace-pre-line text-subtle">{order.address || 'No shipping address provided'}</p>
+                                    )}
+                                </div>
+                            </div>
                         ) : (
-                            <p className="text-subtle">No customer on this order.</p>
+                            <p className="text-subtle">No customer</p>
                         )}
                     </Aside>
 
-                    <Aside title={order.fulfilment === 'pickup' ? 'Pickup' : 'Delivery address'}>
-                        {order.fulfilment === 'pickup' ? (
-                            <p className="text-subtle">The customer collects this order from the store.</p>
-                        ) : (
-                            <p className="whitespace-pre-line text-subtle">{order.address || 'No address given.'}</p>
-                        )}
-                        {order.delivery_zone && (
-                            <p className="mt-2 text-subtle">
-                                {order.delivery_zone}, {money(order.delivery_fee)}
-                            </p>
-                        )}
-                        {order.tracking_url && order.fulfilment && (
-                            <Button
-                                className="mt-3 w-full"
-                                onClick={async () => {
-                                    await navigator.clipboard?.writeText(order.tracking_url);
-                                    setTrackCopied(true);
-                                    setTimeout(() => setTrackCopied(false), 2000);
-                                }}
-                            >
-                                {trackCopied ? <Check size={15} /> : <Copy size={15} />}
-                                {trackCopied ? 'Link copied' : 'Copy tracking link'}
+                    {order.tracking_url && order.fulfilment && (
+                        <Aside title="Tracking page">
+                            <p className="mb-3 text-subtle">A page the customer can follow this order on. It is in every delivery email and text.</p>
+                            <Button className="w-full" onClick={() => copy('tracking', order.tracking_url)}>
+                                {copied === 'tracking' ? <Check size={14} /> : <Copy size={14} />}
+                                {copied === 'tracking' ? 'Link copied' : 'Copy tracking link'}
                             </Button>
-                        )}
-                    </Aside>
-
-                    {messages?.length > 0 && (
-                        <Aside title="Messages sent">
-                            <ul className="space-y-2.5">
-                                {messages.slice(0, 6).map((message) => (
-                                    <li key={message.id} className="flex gap-2.5">
-                                        {message.channel === 'sms' ? (
-                                            <MessageSquare size={15} className="mt-0.5 shrink-0 text-subtle" />
-                                        ) : (
-                                            <Mail size={15} className="mt-0.5 shrink-0 text-subtle" />
-                                        )}
-                                        <span className="min-w-0">
-                                            <span className="block truncate">{message.subject || message.body}</span>
-                                            <span className={`block text-[13px] ${message.status === 'failed' ? 'text-ember' : 'text-subtle'}`}>
-                                                {message.status === 'failed' ? `Failed: ${message.error}` : `To ${message.recipient}`} · {date(message.created_at, true)}
-                                            </span>
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </Aside>
-                    )}
-
-                    {order.notes && (
-                        <Aside title="Notes">
-                            <p className="whitespace-pre-line text-subtle">{order.notes}</p>
                         </Aside>
                     )}
                 </div>
@@ -317,7 +319,8 @@ export default function Order({ id }) {
                     onSaved={(updated) => {
                         setData(updated);
                         setShipping(false);
-                        notify('Update added');
+                        notify('Delivery update added');
+                        refresh();
                         reloadMessages();
                     }}
                 />
@@ -334,7 +337,7 @@ export default function Order({ id }) {
                                 tone="danger"
                                 onClick={() => {
                                     setConfirming(false);
-                                    act('cancel', 'Order cancelled');
+                                    act('cancel', 'Order canceled');
                                 }}
                             >
                                 Cancel order
@@ -342,7 +345,7 @@ export default function Order({ id }) {
                         </>
                     }
                 >
-                    <p>Tracked stock for the items on this order goes back on the shelf. This cannot be undone.</p>
+                    <p>The items on this order are restocked. This can't be undone.</p>
                 </Modal>
             )}
         </Page>
@@ -384,7 +387,7 @@ function ShippingModal({ id, pickup, onClose, onSaved }) {
                 <>
                     <Button onClick={onClose}>Cancel</Button>
                     <Button tone="primary" onClick={save} disabled={saving}>
-                        Add update
+                        Save
                     </Button>
                 </>
             }

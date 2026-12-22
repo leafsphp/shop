@@ -4,14 +4,16 @@
     --font-sans:
         "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-    /* the shell: a black frame around an inset workspace that holds white cards */
+    /* the frame follows Shopify's admin: a dark top bar, a light navigation
+       column and a grey canvas that holds white cards. The colours are ours. */
     --color-frame: #0b0b0b;
     --color-rail: #1c1c1c;
-    --color-canvas: #f6f6f6;
+    --color-nav: #ebebeb;
+    --color-canvas: #f1f1f1;
     --color-ink: #303030;
     --color-subtle: #616161;
     --color-line: #e3e3e3;
-    --color-wash: #f3f3f3;
+    --color-wash: #f7f7f7;
     --color-hover: #fafafa;
 
     /* the two brand accents carried over from the original dashboard */
@@ -20,6 +22,8 @@
 
     --shadow-pill: 0 0 0 1px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.08);
     --shadow-card: 0 0 0 1px rgb(26 26 26 / 0.07), 0 1px 0 rgb(26 26 26 / 0.07);
+    --shadow-button: inset 0 -1px 0 #b5b5b5, inset 0 0 0 1px rgb(0 0 0 / 0.1), inset 0 0.5px 0 1.5px #fff;
+    --shadow-button-primary: inset 0 -1px 0 1px rgb(0 0 0 / 0.8), inset 0 0 0 1px #303030, inset 0 0.5px 0 1.5px rgb(255 255 255 / 0.25);
 }
 
 @layer base {
@@ -30,7 +34,7 @@
     }
 
     body {
-        background: var(--color-frame);
+        background: var(--color-canvas);
         color: var(--color-ink);
         font-family: var(--font-sans);
         font-size: 13px;

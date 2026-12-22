@@ -1,22 +1,36 @@
-import { useState } from 'react';
-import { ShoppingBag } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Search, ShoppingBag } from 'lucide-react';
 import { navigate } from '../router';
 import { date, useLoad, useStore } from '../store';
-import { Button, Card, Empty, Loading, Page, Status, Table, Tabs, Td, Th } from '../ui';
+import { FulfillmentBadge, PaymentBadge, channel, deliveryMethod, fulfillment, isOpen } from '../status';
+import { Button, Card, Empty, Input, Loading, Page, Table, Tabs, Td, Th } from '../ui';
 
-const filters = ['all', 'pending', 'paid', 'completed', 'cancelled'];
+// the same views Shopify puts above its orders list
+const views = {
+    all: { label: 'All', test: () => true },
+    unfulfilled: { label: 'Unfulfilled', test: (order) => isOpen(order) && fulfillment(order).label !== 'Fulfilled' },
+    unpaid: { label: 'Unpaid', test: (order) => order.status === 'pending' },
+    open: { label: 'Open', test: isOpen },
+    closed: { label: 'Closed', test: (order) => !isOpen(order) },
+};
 
 export default function Orders() {
     const { money, can } = useStore();
     const { data: orders, loading } = useLoad('/orders');
-    const [status, setStatus] = useState('all');
+    const [view, setView] = useState('all');
+    const [search, setSearch] = useState('');
 
-    const shown = (orders ?? []).filter((order) => status === 'all' || order.status === status);
+    const shown = useMemo(() => {
+        const needle = search.trim().toLowerCase().replace(/^#/, '');
+
+        return (orders ?? []).filter(
+            (order) => views[view].test(order) && (!needle || `${order.id} ${order.customer?.name ?? ''}`.toLowerCase().includes(needle)),
+        );
+    }, [orders, view, search]);
 
     return (
         <Page
             title="Orders"
-            text="Manage and track your store's orders."
             actions={
                 can('orders.write') && (
                     <Button tone="primary" to="/orders/new">
@@ -32,27 +46,33 @@ export default function Orders() {
                     <Empty
                         icon={ShoppingBag}
                         title="Your orders will show here"
-                        text="Orders come in from your storefront. You can also create one by hand for a sale made in person or over the phone."
+                        text="This is where you'll fulfill orders, collect payments and track order progress."
                         action={
-                            <Button tone="accent" to="/orders/new">
-                                Create order
-                            </Button>
+                            can('orders.write') && (
+                                <Button tone="primary" to="/orders/new">
+                                    Create order
+                                </Button>
+                            )
                         }
                     />
                 ) : (
                     <>
-                        <div className="p-4">
-                            <Tabs
-                                value={status}
-                                onChange={setStatus}
-                                options={filters.map((value) => ({
-                                    value,
-                                    label: value[0].toUpperCase() + value.slice(1),
-                                }))}
-                            />
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2">
+                            <Tabs value={view} onChange={setView} options={Object.entries(views).map(([value, { label }]) => ({ value, label }))} />
+                            <div className="relative w-full sm:w-64">
+                                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle" />
+                                <Input
+                                    type="search"
+                                    aria-label="Search orders"
+                                    placeholder="Search orders"
+                                    className="h-7 pl-8"
+                                    value={search}
+                                    onChange={(event) => setSearch(event.target.value)}
+                                />
+                            </div>
                         </div>
                         {shown.length === 0 ? (
-                            <Empty title={`No ${status} orders`} />
+                            <Empty icon={Search} title="No orders found" text="Try changing the filters or search term." />
                         ) : (
                             <Table
                                 head={
@@ -60,10 +80,12 @@ export default function Orders() {
                                         <Th>Order</Th>
                                         <Th>Date</Th>
                                         <Th>Customer</Th>
-                                        <Th>Status</Th>
-                                        <Th>Items</Th>
-                                        <Th>Source</Th>
+                                        <Th>Channel</Th>
                                         <Th className="text-right">Total</Th>
+                                        <Th>Payment status</Th>
+                                        <Th>Fulfillment status</Th>
+                                        <Th>Items</Th>
+                                        <Th>Delivery method</Th>
                                     </>
                                 }
                             >
@@ -73,19 +95,23 @@ export default function Orders() {
                                         tabIndex={0}
                                         onClick={() => navigate(`/orders/${order.id}`)}
                                         onKeyDown={(event) => event.key === 'Enter' && navigate(`/orders/${order.id}`)}
-                                        className="cursor-pointer hover:bg-hover focus:bg-hover focus:outline-none"
+                                        className={`cursor-pointer hover:bg-wash focus:bg-wash focus:outline-none ${isOpen(order) ? '' : 'text-subtle'}`}
                                     >
-                                        <Td className="font-semibold">#{order.id}</Td>
-                                        <Td className="text-subtle">{date(order.created_at, true)}</Td>
-                                        <Td className="font-medium">{order.customer?.name}</Td>
+                                        <Td className="font-semibold text-ink">#{order.id}</Td>
+                                        <Td>{date(order.created_at, true)}</Td>
+                                        <Td>{order.customer?.name ?? 'No customer'}</Td>
+                                        <Td>{channel(order)}</Td>
+                                        <Td className="text-right tabular-nums">{money(order.total)}</Td>
                                         <Td>
-                                            <Status value={order.status} />
+                                            <PaymentBadge order={order} />
                                         </Td>
-                                        <Td className="text-subtle">
+                                        <Td>
+                                            <FulfillmentBadge order={order} />
+                                        </Td>
+                                        <Td>
                                             {order.items_count} {order.items_count === 1 ? 'item' : 'items'}
                                         </Td>
-                                        <Td className="text-subtle">{{ admin: 'Created by hand', pos: 'Point of sale', payment_link: 'Payment link' }[order.source] ?? 'Storefront'}</Td>
-                                        <Td className="text-right tabular-nums">{money(order.total)}</Td>
+                                        <Td>{deliveryMethod(order)}</Td>
                                     </tr>
                                 ))}
                             </Table>
