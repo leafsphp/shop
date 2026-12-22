@@ -33,3 +33,18 @@ columns:
   status:
     type: string
     default: pending
+  fulfilment:
+    type: string
+    nullable: true
+  delivery_fee:
+    type: decimal
+    default: 0
+  delivery_zone:
+    type: string
+    nullable: true
+  delivery_status:
+    type: string
+    nullable: true
+  tendered:
+    type: decimal
+    nullable: true

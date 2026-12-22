@@ -53,10 +53,19 @@ class Core
 
             app()->get('/api/customers', $route('CustomersController@index'));
             app()->get('/api/customers/{id}', $route('CustomersController@show'));
+            app()->post('/api/customers/{id}/message', $route('MessagesController@send'));
+            app()->get('/api/messages', $route('MessagesController@index'));
+
+            // delivery areas and their fees
+            app()->get('/api/delivery-zones', $route('DeliveryZonesController@index'));
+            app()->post('/api/delivery-zones', $route('DeliveryZonesController@store'));
+            app()->post('/api/delivery-zones/{id}', $route('DeliveryZonesController@update'));
+            app()->delete('/api/delivery-zones/{id}', $route('DeliveryZonesController@destroy'));
 
             // storefront API, public: what the host app's own pages build on
             app()->get('/storefront/products', $route('StorefrontController@products'));
             app()->get('/storefront/products/{id}', $route('StorefrontController@product'));
+            app()->get('/storefront/delivery', $route('StorefrontController@delivery'));
             app()->post('/storefront/orders', $route('StorefrontController@order'));
             app()->get('/storefront/orders/{id}', $route('StorefrontController@status'));
             app()->post('/storefront/checkout', $route('CheckoutController@start'));
@@ -89,6 +98,7 @@ class Core
 
             // point of sale
             app()->get('/api/pos/lookup', $route('PosController@lookup'));
+            app()->get('/api/pos/search', $route('PosController@search'));
             app()->post('/api/pos/sale', $route('PosController@sale'));
 
             // payment links: managed in the admin, paid on a hosted page
@@ -98,6 +108,11 @@ class Core
             app()->delete('/api/payment-links/{id}', $route('PaymentLinksController@destroy'));
             app()->get('/pay/{token}', $route('LinkPayController@show'));
             app()->post('/storefront/links/pay', $route('LinkPayController@pay'));
+
+            // hosted pages: a receipt to print, an order to follow, shelf labels
+            app()->get('/receipt/{token}', $route('ReceiptPageController@show'));
+            app()->get('/track/{token}', $route('TrackPageController@show'));
+            app()->get('/labels', $route('LabelsController@index'));
 
             app()->get('/assets/{file}', $route('AdminController@asset'));
             app()->get('/', $route('AdminController@index'));
@@ -133,6 +148,7 @@ class Core
                 'payments' => [],
                 'webhooks' => [],
                 'notifications' => [],
+                'sms' => [],
                 'invoice_prefix' => 'INV-',
             ], $host);
         }

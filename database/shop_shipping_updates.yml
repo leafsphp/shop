@@ -12,3 +12,12 @@ columns:
   estimated_delivery_date:
     type: timestamp
     nullable: true
+  status:
+    type: string
+    nullable: true
+  courier_name:
+    type: string
+    nullable: true
+  courier_phone:
+    type: string
+    nullable: true

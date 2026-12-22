@@ -38,3 +38,6 @@ columns:
   status:
     type: string
     default: active
+  price_tiers:
+    type: json
+    nullable: true

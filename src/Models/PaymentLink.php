@@ -50,7 +50,9 @@ class PaymentLink extends Model
     public function price(): float
     {
         if ($this->product_id) {
-            return (float) ($this->product?->price ?? 0) * max(1, (int) $this->quantity);
+            $quantity = max(1, (int) $this->quantity);
+
+            return (float) ($this->product?->priceFor($quantity) ?? 0) * $quantity;
         }
 
         return (float) $this->amount;

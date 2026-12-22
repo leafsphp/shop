@@ -2,6 +2,7 @@
 
 namespace Leaf\Shop\Controllers;
 
+use Leaf\Shop\Models\DeliveryZone;
 use Leaf\Shop\Models\Product;
 use Leaf\Shop\Services\Orders;
 
@@ -37,6 +38,17 @@ class StorefrontController
     }
 
     /**
+     * Where the store delivers and what each area costs, for the checkout form
+     */
+    public function delivery()
+    {
+        return response()->json([
+            'pickup' => true,
+            'zones' => DeliveryZone::where('active', true)->orderBy('name')->get(['id', 'name', 'fee', 'note']),
+        ]);
+    }
+
+    /**
      * A customer checking on their own order. The token from checkout is the
      * key: an order id alone shows nothing.
      */
@@ -62,6 +74,7 @@ class StorefrontController
             [
                 'address' => request()->get('address', false),
                 'notes' => request()->get('notes', false),
+                'delivery' => request()->get('delivery', false),
                 'source' => 'storefront',
             ]
         );

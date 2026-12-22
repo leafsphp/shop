@@ -132,7 +132,7 @@ class ProductsController extends Controller
         if (isset($data['stock']) && (int) $data['stock'] !== (int) $product->stock && ($denied = $this->authorize('inventory.adjust'))) {
             return $denied;
         }
-        $errors = $this->check($data + ['name' => $product->name, 'price' => $product->price], $product->id);
+        $errors = $this->check($data + ['name' => $product->name, 'price' => $product->price, 'price_tiers' => $product->price_tiers ?? []], $product->id);
 
         if ($errors) {
             return $this->invalid($errors);
@@ -223,6 +223,7 @@ class ProductsController extends Controller
             'barcode',
             'description',
             'price',
+            'price_tiers',
             'track_stock',
             'stock',
             'physical',
@@ -235,6 +236,7 @@ class ProductsController extends Controller
             'barcode' => trim((string) ($input['barcode'] ?? '')) ?: null,
             'description' => $input['description'] ?? null,
             'price' => $input['price'] ?? null,
+            'price_tiers' => Product::tiers($input['price_tiers'] ?? null),
             'track_stock' => $this->flag($input['track_stock'] ?? null),
             'stock' => max(0, (int) ($input['stock'] ?? 0)),
             'physical' => $this->flag($input['physical'] ?? null, true),
@@ -258,6 +260,20 @@ class ProductsController extends Controller
 
         if (!is_numeric($data['price']) || $data['price'] < 0) {
             $errors['price'] = 'Enter a price of zero or more';
+        }
+
+        $seen = [];
+
+        foreach ($data['price_tiers'] ?? [] as $tier) {
+            if ($tier['min'] < 2) {
+                $errors['price_tiers'] = 'A quantity price starts at 2 or more';
+            } elseif (isset($seen[$tier['min']])) {
+                $errors['price_tiers'] = "Two quantity prices start at {$tier['min']}";
+            } elseif ($tier['price'] < 0 || (is_numeric($data['price']) && $tier['price'] >= $data['price'])) {
+                $errors['price_tiers'] = 'A quantity price has to be lower than the regular price';
+            }
+
+            $seen[$tier['min']] = true;
         }
 
         return $errors;

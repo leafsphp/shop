@@ -5,6 +5,7 @@ namespace Leaf\Shop\Services;
 use Leaf\Shop\Core;
 use Leaf\Shop\Events;
 use Leaf\Shop\Models\Customer;
+use Leaf\Shop\Models\DeliveryZone;
 use Leaf\Shop\Models\Order;
 use Leaf\Shop\Models\Product;
 
@@ -20,7 +21,7 @@ class Orders
     /**
      * @param array $customer name, email, phone, address, city, country
      * @param array $lines [['product_id' => 1, 'quantity' => 2], ...]
-     * @param array $details address, notes, source, status
+     * @param array $details address, notes, source, status, delivery
      */
     public static function place(array $customer, array $lines, array $details = []): ?Order
     {
@@ -36,12 +37,19 @@ class Orders
             static::$errors['contact'] = 'An email or phone number is required';
         }
 
-        $items = [];
-        $total = 0;
+        // the same product on two lines is one line, so quantity prices count all of it
+        $wanted = [];
 
         foreach ($lines as $line) {
-            $quantity = max(1, (int) ($line['quantity'] ?? 1));
-            $product = Product::where('status', 'active')->find($line['product_id'] ?? 0);
+            $id = (int) ($line['product_id'] ?? 0);
+            $wanted[$id] = ($wanted[$id] ?? 0) + max(1, (int) ($line['quantity'] ?? 1));
+        }
+
+        $items = [];
+        $subtotal = 0;
+
+        foreach ($wanted as $id => $quantity) {
+            $product = Product::where('status', 'active')->find($id);
 
             if (!$product) {
                 static::$errors['items'] = 'One of the products is no longer available';
@@ -55,19 +63,26 @@ class Orders
                 continue;
             }
 
-            $items[] = [$product, $quantity];
-            $total += $product->price * $quantity;
+            $price = $product->priceFor($quantity);
+
+            $items[] = [$product, $quantity, $price];
+            $subtotal += $price * $quantity;
         }
 
         if (!$items && !isset(static::$errors['items'])) {
             static::$errors['items'] = 'Add at least one product';
         }
 
+        $address = $details['address'] ?? ($customer['address'] ?? null);
+        $delivery = static::delivery($details['delivery'] ?? null, $address);
+
         if (static::$errors) {
             return null;
         }
 
-        $order = (new Order())->getConnection()->transaction(function () use ($customer, $items, $total, $details, $walkIn) {
+        $total = $subtotal + $delivery['fee'];
+
+        $order = (new Order())->getConnection()->transaction(function () use ($customer, $items, $total, $details, $walkIn, $delivery, $address) {
             $buyer = $walkIn
                 ? Customer::firstOrCreate(['name' => 'Walk-in customer', 'email' => null, 'phone' => null])
                 : static::customer($customer);
@@ -76,21 +91,24 @@ class Orders
                 'customer_id' => $buyer->id,
                 'total' => $total,
                 'currency' => Core::config('currency'),
-                'address' => $details['address'] ?? ($customer['address'] ?? null),
+                'address' => $delivery['address'] ?? $address,
                 'notes' => $details['notes'] ?? null,
                 'source' => $details['source'] ?? 'storefront',
                 'payment_link_id' => $details['payment_link_id'] ?? null,
                 'status' => $details['status'] ?? 'pending',
                 'token' => bin2hex(random_bytes(16)),
                 'return_url' => $details['return_url'] ?? null,
+                'fulfilment' => $delivery['fulfilment'],
+                'delivery_fee' => $delivery['fee'],
+                'delivery_zone' => $delivery['zone'],
             ]);
 
-            foreach ($items as [$product, $quantity]) {
+            foreach ($items as [$product, $quantity, $price]) {
                 $order->items()->create([
                     'product_id' => $product->id,
                     'name' => $product->name,
                     'quantity' => $quantity,
-                    'amount' => $product->price,
+                    'amount' => $price,
                 ]);
 
                 Inventory::reserve($product, $quantity, $order);
@@ -105,10 +123,63 @@ class Orders
     }
 
     /**
+     * How the order reaches the customer, and what that costs. Nothing sent
+     * means the order carries no delivery, as before.
+     *
+     * @param array|null $choice ['method' => 'delivery' or 'pickup', 'zone_id' => 1, 'address' => '...']
+     */
+    protected static function delivery($choice, ?string $address): array
+    {
+        $none = ['fulfilment' => null, 'fee' => 0.0, 'zone' => null, 'address' => $address];
+
+        if (!is_array($choice) || empty($choice['method'])) {
+            return $none;
+        }
+
+        if ($choice['method'] === 'pickup') {
+            return ['fulfilment' => 'pickup'] + $none;
+        }
+
+        if ($choice['method'] !== 'delivery') {
+            static::$errors['delivery'] = 'Choose delivery or pickup';
+
+            return $none;
+        }
+
+        $address = trim((string) ($choice['address'] ?? $address));
+
+        if ($address === '') {
+            static::$errors['delivery'] = 'A delivery address is required';
+
+            return $none;
+        }
+
+        $zone = null;
+
+        // once the store has delivery areas, every delivery has to name one
+        if (DeliveryZone::where('active', true)->exists()) {
+            $zone = DeliveryZone::where('active', true)->find((int) ($choice['zone_id'] ?? 0));
+
+            if (!$zone) {
+                static::$errors['delivery'] = 'Choose a delivery area';
+
+                return $none;
+            }
+        }
+
+        return [
+            'fulfilment' => 'delivery',
+            'fee' => (float) ($zone->fee ?? 0),
+            'zone' => $zone->name ?? null,
+            'address' => $address,
+        ];
+    }
+
+    /**
      * Record a payment. Safe to call twice: the callback and the webhook
      * can both report the same payment.
      */
-    public static function paid(Order $order, ?string $reference = null, ?string $method = null): Order
+    public static function paid(Order $order, ?string $reference = null, ?string $method = null, ?float $tendered = null): Order
     {
         if ($order->status !== 'pending') {
             return $order;
@@ -118,6 +189,7 @@ class Orders
             'status' => 'paid',
             'payment_reference' => $reference ?: $order->payment_reference,
             'payment_provider' => $method ?: $order->payment_provider,
+            'tendered' => $tendered,
         ]);
 
         PaymentLinks::settled($order);
