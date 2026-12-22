@@ -263,6 +263,17 @@ Open a customer and press Send message to email or text them by hand. The custom
 - `POST /shop/api/customers/{id}/message` with `channel` (`email` or `sms`), `body`, and a `subject` for email. It needs `orders.write`.
 - `GET /shop/api/messages` with `customer_id` or `order_id`.
 
+## Order timeline
+
+Every order keeps a history: when it was placed and where, payments, delivery updates, fulfillment, cancellation, and each email and text the store sent about it. Changes made in the admin or at the till carry the name of the staff member who made them. The name comes from the person's staff record, or from the `name` your `user` callable returns in `config/shop.php`.
+
+Staff can also leave comments on an order for each other. Customers never see them.
+
+- In the admin: open an order and scroll to Timeline.
+- From your own code: `GET /shop/api/orders/{id}` returns the history as `timeline`, newest first, and `POST /shop/api/orders/{id}/comments` with a `body` adds a comment.
+
+The history is kept in `shop_order_events`, which `php leaf shop:migrate` adds. Orders placed before that still show their main moments.
+
 ## Invoices
 
 Open an order and press Invoice to issue one, or use Invoices in the admin to write one for a job that has no order. Each invoice gets a number (`INV-0001`, set the prefix with `invoice_prefix` in `config/shop.php`) and a hosted page at `/shop/invoice/{token}`. The link is unguessable, so you can send it to the customer. The page prints cleanly: Print or save as PDF in the browser gives a PDF copy.

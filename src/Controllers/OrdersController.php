@@ -8,6 +8,7 @@ use Leaf\Shop\Models\ShippingUpdate;
 use Leaf\Shop\Services\Inventory;
 use Leaf\Shop\Services\Orders;
 use Leaf\Shop\Services\Payments;
+use Leaf\Shop\Timeline;
 
 class OrdersController extends Controller
 {
@@ -237,9 +238,47 @@ class OrdersController extends Controller
         return response()->json($this->find($id));
     }
 
+    /**
+     * A note for other staff, kept on the order's timeline
+     */
+    public function comment($id)
+    {
+        if ($denied = $this->authorize('orders.write', 'pos.sell')) {
+            return $denied;
+        }
+
+        $order = $this->find($id);
+
+        if (!$order) {
+            return $this->notFound('Order');
+        }
+
+        $body = trim((string) request()->get('body', false));
+
+        if ($body === '') {
+            return $this->invalid(['body' => 'Write a comment']);
+        }
+
+        if (mb_strlen($body) > 2000) {
+            return $this->invalid(['body' => 'Keep the comment under 2000 characters']);
+        }
+
+        Timeline::comment($order, $body);
+
+        return response()->json($this->find($id), 201);
+    }
+
     protected function find($id): ?Order
     {
         // the admin may see the links that are behind the order's token
-        return Order::with(['customer', 'items.product', 'shippingUpdates'])->find($id)?->append(['receipt_url', 'tracking_url']);
+        $order = Order::with(['customer', 'items.product', 'shippingUpdates'])->find($id)?->append(['receipt_url', 'tracking_url']);
+
+        if ($order) {
+            // a relation, not an attribute, so saving the order never tries to store it
+            $order->setRelation('timeline', collect(Timeline::for($order)));
+            $order->customer?->loadCount('orders');
+        }
+
+        return $order;
     }
 }

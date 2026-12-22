@@ -94,6 +94,26 @@ class Permissions
     }
 
     /**
+     * A name for the signed-in person, for the record of who did what
+     */
+    public static function actor(): ?string
+    {
+        $user = static::user();
+
+        if (!$user) {
+            return null;
+        }
+
+        try {
+            $staff = Staff::where('user_id', (string) $user['id'])->first();
+        } catch (\Throwable $e) {
+            $staff = null;
+        }
+
+        return ($staff->name ?? null) ?: ($user['name'] ?? null) ?: ($staff->email ?? null) ?: ($user['email'] ?? null) ?: null;
+    }
+
+    /**
      * The role the current person holds. Null means no access at all.
      *
      * A store with no staff yet is not locked out: whoever the guard lets in
