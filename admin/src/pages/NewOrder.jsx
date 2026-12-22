@@ -76,7 +76,7 @@ export default function NewOrder() {
                 </Button>
             }
         >
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-3">
                 <div className="min-w-0 space-y-4 lg:col-span-2">
                     <Card title="Products">
                         {loading ? (

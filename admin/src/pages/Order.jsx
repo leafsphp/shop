@@ -151,7 +151,7 @@ export default function Order({ id }) {
                 </>
             }
         >
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-3">
                 <div className="min-w-0 space-y-4 lg:col-span-2">
                     <Card flush>
                         <header className="flex flex-wrap items-center gap-2 px-4 pt-4">
