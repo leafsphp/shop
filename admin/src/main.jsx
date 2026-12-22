@@ -18,6 +18,7 @@ import Pos from './pages/Pos';
 import Invoices from './pages/Invoices';
 import Import from './pages/Import';
 import Team from './pages/Team';
+import Delivery from './pages/Delivery';
 import { Empty, Page, Button } from './ui';
 
 const routes = [
@@ -30,6 +31,7 @@ const routes = [
     ['/team', Team],
     ['/settings', Settings],
     ['/settings/inventory', InventoryAdjustments],
+    ['/settings/delivery', Delivery],
     ['/products/new', ProductForm],
     ['/products/:id', ProductForm],
     ['/orders', Orders],

@@ -13,7 +13,7 @@ const links = [
     { to: '/pos', label: 'Point of sale', icon: ScanLine, needs: ['pos.sell'] },
     { to: '/invoices', label: 'Invoices', icon: FileText, needs: ['finance.read'] },
     { to: '/payment-links', label: 'Payment links', icon: Link2, needs: ['orders.read'] },
-    { to: '/settings', label: 'Settings', icon: Settings, needs: ['products.read', 'inventory.adjust', 'staff.manage'] },
+    { to: '/settings', label: 'Settings', icon: Settings, needs: ['products.read', 'inventory.adjust', 'staff.manage', 'settings'] },
 ];
 
 /**
