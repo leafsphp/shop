@@ -7,3 +7,12 @@ columns:
     type: string
     nullable: true
   role_id: integer
+  password:
+    type: string
+    nullable: true
+  failed_logins:
+    type: integer
+    default: 0
+  locked_until:
+    type: timestamp
+    nullable: true

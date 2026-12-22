@@ -17,19 +17,53 @@ class Core
         // a payment provider has no CSRF token to send with its webhook
         if (class_exists('\Leaf\Anchor\CSRF')) {
             $except = \Leaf\Anchor\CSRF::config()['except'] ?? [];
+            $open = [static::mount() . '/storefront/webhook', static::mount() . '/storefront/links/pay'];
 
-            \Leaf\Anchor\CSRF::config([
-                'except' => array_merge($except, [static::mount() . '/storefront/webhook', static::mount() . '/storefront/links/pay']),
-            ]);
+            // a storefront on another origin has no session here to hold a token.
+            // these two take no cookie and change nothing a visitor is signed in to
+            if (static::config('cors')) {
+                $open[] = static::mount() . '/storefront/orders';
+                $open[] = static::mount() . '/storefront/checkout';
+            }
+
+            \Leaf\Anchor\CSRF::config(['except' => array_merge($except, $open)]);
         }
 
-        app()->group(static::mount(), function () {
+        // a new Leaf app answers "/" with its welcome page, and the app's routes
+        // are matched before ours. A standalone store at the root is the home
+        // page, so it answers first.
+        if (static::config('standalone') && static::mount() === '') {
+            app()->use(function () {
+                $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+
+                if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && rtrim((string) $path, '/') === '') {
+                    (new Controllers\AdminController())->index();
+                    exit;
+                }
+            });
+        }
+
+        app()->group(static::mount() ?: '/', function () {
             $route = fn (string $handler) => [
                 'namespace' => 'Leaf\Shop\Controllers',
                 'sitemap' => false,
                 'lingo.no_locale_prefix' => true,
                 $handler,
             ];
+
+            // standalone: Shoply is the whole app, so it signs its own staff in
+            if (static::config('standalone')) {
+                app()->get('/login', $route('AuthController@page'));
+                app()->post('/login', $route('AuthController@login'));
+                app()->post('/logout', $route('AuthController@logout'));
+                app()->get('/setup', $route('AuthController@setup'));
+                app()->post('/setup', $route('AuthController@create'));
+            }
+
+            // a storefront on another origin asks before it posts
+            if (static::config('cors')) {
+                app()->match('OPTIONS', '/storefront/{path:.*}', $route('StorefrontController@preflight'));
+            }
 
             // admin API, behind the guard
             app()->get('/api/meta', $route('MetaController@index'));
@@ -116,6 +150,9 @@ class Core
             app()->get('/labels', $route('LabelsController@index'));
             app()->get('/orders/print', $route('OrderSheetController@index'));
 
+            // the admin's own files. Not under /assets, which at the root is
+            // where the app keeps its own built files
+            app()->get('/shoply/{file}', $route('AdminController@asset'));
             app()->get('/assets/{file}', $route('AdminController@asset'));
             app()->get('/', $route('AdminController@index'));
         });
@@ -128,6 +165,7 @@ class Core
     {
         return [
             Commands\MigrateCommand::class,
+            Commands\OwnerCommand::class,
             Commands\WebhooksRetryCommand::class,
         ];
     }
@@ -140,12 +178,18 @@ class Core
         if (static::$config === null) {
             $host = function_exists('MvcConfig') ? (MvcConfig('shop') ?? []) : [];
 
+            $standalone = !empty($host['standalone']);
+
             static::$config = array_merge([
-                'path' => '/shop',
+                'standalone' => false,
+                // standalone has no host pages to share the app with, so it takes the root
+                'path' => $standalone ? '/' : '/shop',
+                'cors' => [],
+                'store_url' => null,
                 'name' => _env('APP_NAME', 'Shoply'),
                 'currency' => 'USD',
                 'guard' => null,
-                'login' => '/auth/login',
+                'login' => $standalone ? rtrim('/' . trim((string) ($host['path'] ?? ''), '/'), '/') . '/login' : '/auth/login',
                 'uploads' => [],
                 'payments' => [],
                 'webhooks' => [],
@@ -163,7 +207,38 @@ class Core
      */
     public static function mount(): string
     {
-        return '/' . trim(static::config('path'), '/');
+        $path = trim((string) static::config('path'), '/');
+
+        // at the root there is nothing to put in front of a route
+        return $path === '' ? '' : "/$path";
+    }
+
+    /**
+     * Let a storefront on another origin call the public API. The origins
+     * come from `cors` in config/shop.php: a list, or '*' for any.
+     */
+    public static function cors(): void
+    {
+        $allowed = (array) static::config('cors');
+        $origin = rtrim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''), '/');
+
+        if (!$allowed || $origin === '') {
+            return;
+        }
+
+        if (in_array('*', $allowed, true)) {
+            header('Access-Control-Allow-Origin: *');
+        } elseif (in_array($origin, array_map(fn ($one) => rtrim((string) $one, '/'), $allowed), true)) {
+            // only ever an origin from the list, so nothing typed by a visitor reaches a header
+            header("Access-Control-Allow-Origin: $origin");
+            header('Vary: Origin');
+        } else {
+            return;
+        }
+
+        header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+        header('Access-Control-Allow-Headers: Content-Type, Accept');
+        header('Access-Control-Max-Age: 600');
     }
 
     /**
@@ -175,6 +250,10 @@ class Core
      */
     public static function allowed(): bool
     {
+        if (static::config('standalone')) {
+            return Auth::check();
+        }
+
         if (static::guarded()) {
             return (bool) static::config('guard')();
         }
@@ -187,7 +266,8 @@ class Core
      */
     public static function guarded(): bool
     {
-        return is_callable(static::config('guard'));
+        // standalone guards itself with its own sign-in
+        return static::config('standalone') || is_callable(static::config('guard'));
     }
 
     /**

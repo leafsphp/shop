@@ -2,6 +2,8 @@
 
 namespace Leaf\Shop\Controllers;
 
+use Leaf\Shop\Auth;
+use Leaf\Shop\Core;
 use Leaf\Shop\Models\Role;
 use Leaf\Shop\Models\Staff;
 use Leaf\Shop\Permissions;
@@ -66,6 +68,10 @@ class StaffController extends Controller
             }
         }
 
+        if (Core::config('standalone')) {
+            $data['password'] = Auth::hash((string) $this->password());
+        }
+
         $staff = Staff::create($data);
         Permissions::reset();
 
@@ -92,6 +98,12 @@ class StaffController extends Controller
 
         if ($this->losesLastOwner($staff, $data['role_id'])) {
             return $this->invalid(['role_id' => 'The store needs at least one owner']);
+        }
+
+        if (Core::config('standalone') && $this->password() !== null) {
+            $data['password'] = Auth::hash($this->password());
+            $data['failed_logins'] = 0;
+            $data['locked_until'] = null;
         }
 
         $staff->update($data);
@@ -126,6 +138,18 @@ class StaffController extends Controller
     {
         $input = request()->get(['user_id', 'name', 'email', 'role_id'], false);
 
+        // standalone staff sign in to Shoply itself, so the email is who they are
+        if (Core::config('standalone')) {
+            $email = strtolower(trim((string) ($input['email'] ?? '')));
+
+            return [
+                'user_id' => $email,
+                'name' => trim((string) ($input['name'] ?? '')) ?: null,
+                'email' => $email ?: null,
+                'role_id' => (int) ($input['role_id'] ?? 0),
+            ];
+        }
+
         return [
             'user_id' => trim((string) ($input['user_id'] ?? '')),
             'name' => trim((string) ($input['name'] ?? '')) ?: null,
@@ -137,6 +161,16 @@ class StaffController extends Controller
     protected function check(array $data, ?int $ignore = null): array
     {
         $errors = [];
+
+        if (Core::config('standalone')) {
+            $errors = Auth::problems((string) $data['email'], $this->password(), $ignore, $ignore === null);
+
+            if (!Role::find($data['role_id'])) {
+                $errors['role_id'] = 'Pick a role';
+            }
+
+            return $errors;
+        }
 
         if ($data['user_id'] === '') {
             $errors['user_id'] = 'Enter the user id from your app';
@@ -161,6 +195,16 @@ class StaffController extends Controller
         }
 
         return $errors;
+    }
+
+    /**
+     * The password typed for a standalone account, if one was
+     */
+    protected function password(): ?string
+    {
+        $password = request()->get('password', false);
+
+        return is_string($password) && $password !== '' ? $password : null;
     }
 
     /**

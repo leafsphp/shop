@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useLoad, useStore } from '../store';
 import { Button, Card, Checkbox, Empty, Field, Input, Loading, Page, Select, Table, Td, Th } from '../ui';
 
-const blankStaff = { user_id: '', name: '', email: '', role_id: '' };
+const blankStaff = { user_id: '', name: '', email: '', role_id: '', password: '' };
 const blankRole = { name: '', description: '', permissions: [] };
 
 function Staff() {
@@ -20,8 +20,8 @@ function Staff() {
         setErrors({});
         setForm(
             person
-                ? { id: person.id, user_id: person.user_id, name: person.name ?? '', email: person.email ?? '', role_id: person.role_id }
-                : { ...blankStaff, user_id: data?.staff?.length ? '' : String(data?.me?.id ?? ''), name: data?.staff?.length ? '' : (data?.me?.name ?? ''), role_id: data?.roles?.find((role) => role.slug === 'owner')?.id ?? '' },
+                ? { id: person.id, user_id: person.user_id, name: person.name ?? '', email: person.email ?? '', role_id: person.role_id, password: '' }
+                : { ...blankStaff, user_id: data?.staff?.length ? '' : String(data?.me?.id ?? ''), name: data?.staff?.length ? '' : (data?.me?.name ?? ''), role_id: data?.staff?.length ? '' : (data?.roles?.find((role) => role.slug === 'owner')?.id ?? '') },
         );
     };
 
@@ -67,9 +67,15 @@ function Staff() {
             {form && (
                 <Card title={form.id ? 'Edit person' : 'Add a person'} className="mb-4">
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <Field label="User id" error={errors.user_id} hint="The id your app's sign-in gives this person">
-                            <Input value={form.user_id} onChange={set('user_id')} />
-                        </Field>
+                        {meta?.standalone ? (
+                            <Field label="Email" error={errors.email} hint="They sign in with this">
+                                <Input type="email" autoComplete="off" value={form.email} onChange={set('email')} />
+                            </Field>
+                        ) : (
+                            <Field label="User id" error={errors.user_id} hint="The id your app's sign-in gives this person">
+                                <Input value={form.user_id} onChange={set('user_id')} />
+                            </Field>
+                        )}
                         <Field label="Role" error={errors.role_id}>
                             <Select value={form.role_id} onChange={set('role_id')}>
                                 <option value="">Pick a role</option>
@@ -83,9 +89,19 @@ function Staff() {
                         <Field label="Name" error={errors.name}>
                             <Input value={form.name} onChange={set('name')} />
                         </Field>
-                        <Field label="Email" error={errors.email}>
-                            <Input type="email" value={form.email} onChange={set('email')} />
-                        </Field>
+                        {meta?.standalone ? (
+                            <Field
+                                label={form.id ? 'New password' : 'Password'}
+                                error={errors.password}
+                                hint={form.id ? 'Leave empty to keep the one they have' : 'At least 8 characters. Share it with them yourself'}
+                            >
+                                <Input type="password" autoComplete="new-password" value={form.password} onChange={set('password')} />
+                            </Field>
+                        ) : (
+                            <Field label="Email" error={errors.email}>
+                                <Input type="email" value={form.email} onChange={set('email')} />
+                            </Field>
+                        )}
                     </div>
                     <div className="mt-4 flex justify-end gap-2">
                         <Button onClick={() => setForm(null)}>Cancel</Button>
@@ -115,7 +131,7 @@ function Staff() {
                         head={
                             <>
                                 <Th>Person</Th>
-                                <Th>User id</Th>
+                                <Th>{meta?.standalone ? 'Signs in with' : 'User id'}</Th>
                                 <Th>Role</Th>
                                 <Th />
                             </>

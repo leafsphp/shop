@@ -2,6 +2,7 @@ const root = document.getElementById('shop-admin');
 
 export const base = root?.dataset.base ?? '/shop';
 const csrf = root?.dataset.csrf ?? '';
+const token = root?.dataset.token ?? '';
 
 export class ApiError extends Error {
     constructor(status, payload) {
@@ -42,6 +43,26 @@ async function request(method, path, body) {
     }
 
     return payload;
+}
+
+/** Sign out of a standalone store, then go to its sign-in page */
+export async function signOut() {
+    const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+
+    if (csrf) {
+        headers['X-CSRF-TOKEN'] = csrf;
+    }
+
+    const response = await fetch(`${base}/logout`, {
+        method: 'POST',
+        headers,
+        credentials: 'same-origin',
+        body: JSON.stringify({ _token: token }),
+    });
+
+    const result = await response.json().catch(() => null);
+
+    window.location.assign(result?.to ?? `${base}/login`);
 }
 
 export const api = {
