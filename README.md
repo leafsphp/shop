@@ -175,7 +175,7 @@ A payment link is a page you can share by message or print on a card, for a depo
 
 ## Point of sale
 
-Open Point of sale in the admin to sell at the counter. Click the scan box and scan a barcode with any USB or Bluetooth scanner (they type the code and press Enter), or type a SKU. Each scan adds one to the cart, and the same code again adds another. For goods with no code on them, type part of the name and pick the product from the list. On phones and tablets with a browser that supports `BarcodeDetector`, a Scan with camera button also appears.
+Open Point of sale in the admin to sell at the counter. Click the scan box and scan a barcode with any USB or Bluetooth scanner (they type the code and press Enter), or type a SKU. Each scan adds one to the cart, and the same code again adds another. For goods with no code on them, type part of the name and pick the product from the list. Scan with camera uses the camera on a phone, tablet or laptop, in any browser that can open one, Safari on an iPhone included. The page has to be served over https, or from localhost, for the browser to allow the camera.
 
 When the cart is right, choose how the customer paid: cash, card terminal or transfer. Shoply never marks a counter sale as paid on its own, because it cannot see your till or terminal. Picking the method is what records the payment and fires `order.paid`.
 

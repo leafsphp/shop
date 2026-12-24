@@ -31,7 +31,8 @@ export default function Pos() {
     const total = cart.reduce((sum, line) => sum + priceFor(line.product, line.quantity) * line.quantity, 0);
     const cash = given === '' ? null : Number(given);
     const short = cash !== null && cash < total;
-    const cameraSupported = typeof window !== 'undefined' && 'BarcodeDetector' in window;
+    // any browser that can open a camera. A camera needs a secure page (https, or localhost)
+    const cameraSupported = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
 
     useEffect(() => input.current?.focus(), []);
 
@@ -131,7 +132,8 @@ export default function Pos() {
         }
     };
 
-    // camera scanning, where the browser has a barcode detector
+    // camera scanning. Browsers with a barcode detector built in use it; the
+    // rest, Safari on an iPhone among them, load Shoply's own reader
     useEffect(() => {
         if (!camera) {
             return undefined;
@@ -140,12 +142,37 @@ export default function Pos() {
         let stream;
         let stopped = false;
         let recent = '';
+        let misses = 0;
+
+        const reader = async () => {
+            if ('BarcodeDetector' in window) {
+                try {
+                    const detector = new window.BarcodeDetector();
+
+                    return async (frame) => (await detector.detect(frame).catch(() => []))[0]?.rawValue ?? null;
+                } catch {
+                    // a detector that cannot start: fall through to our own
+                }
+            }
+
+            const { createReader } = await import('../scanner.js');
+            const own = createReader();
+
+            return async (frame) => own.read(frame);
+        };
 
         (async () => {
             try {
-                const detector = new window.BarcodeDetector();
+                const read = await reader();
 
-                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
+
+                if (stopped) {
+                    stream.getTracks().forEach((track) => track.stop());
+
+                    return;
+                }
+
                 video.current.srcObject = stream;
                 await video.current.play();
 
@@ -154,21 +181,31 @@ export default function Pos() {
                         return;
                     }
 
-                    const found = await detector.detect(video.current).catch(() => []);
-                    const value = found[0]?.rawValue;
+                    const value = await read(video.current);
 
-                    if (value && value !== recent) {
-                        recent = value;
-                        await lookup(value);
-                        setTimeout(() => (recent = ''), 1500);
+                    // a label held in front of the camera is one scan. It counts
+                    // again only after it has left the picture for a moment
+                    if (!value) {
+                        misses++;
+
+                        if (misses >= 5) {
+                            recent = '';
+                        }
+                    } else {
+                        misses = 0;
+
+                        if (value !== recent) {
+                            recent = value;
+                            await lookup(value);
+                        }
                     }
 
-                    setTimeout(tick, 250);
+                    setTimeout(tick, 200);
                 };
 
                 tick();
-            } catch {
-                notify('Could not open the camera', 'error');
+            } catch (error) {
+                notify(error?.name === 'NotAllowedError' ? 'Allow camera access for this site, then try again' : 'Could not open the camera', 'error');
                 setCamera(false);
             }
         })();
@@ -247,7 +284,10 @@ export default function Pos() {
                         )}
 
                         {camera && (
-                            <video ref={video} className="mt-4 aspect-video w-full rounded-xl bg-black object-cover" muted playsInline />
+                            <>
+                                <video ref={video} className="mt-4 aspect-video w-full rounded-xl bg-black object-cover" muted playsInline autoPlay />
+                                <p className="mt-2 text-[13px] text-subtle">Hold the barcode flat and fill most of the picture with it.</p>
+                            </>
                         )}
                     </Card>
 
