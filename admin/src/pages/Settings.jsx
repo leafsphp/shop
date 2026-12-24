@@ -42,7 +42,7 @@ export default function Settings() {
                             <span className="block text-subtle">
                                 {channels.email
                                     ? 'Customers with an email address get one for each order event.'
-                                    : 'Your developer installs Leaf Mail, and order emails start on their own.'}
+                                    : 'Your developer sets up email sending, and order emails start on their own.'}
                             </span>
                         </span>
                     </li>
