@@ -98,9 +98,10 @@ class Orders
                     }
                 }
 
+                // only staff, in the admin or at the till, may change a customer's record
                 $buyer = $walkIn
                     ? Customer::firstOrCreate(['name' => 'Walk-in customer', 'email' => null, 'phone' => null])
-                    : static::customer($customer);
+                    : static::customer($customer, in_array($source, ['admin', 'pos'], true));
 
                 $order = Order::create([
                     'customer_id' => $buyer->id,
@@ -300,9 +301,14 @@ class Orders
     }
 
     /**
-     * Reuse the customer with the same email or phone, or add a new one
+     * Reuse the customer with the same email or phone, or add a new one.
+     *
+     * Staff can correct the record they find. A shopper cannot: anyone can
+     * type someone else's email at checkout, so a public order is filed under
+     * the record it matches and never changes it. Where the order is going is
+     * kept on the order itself.
      */
-    public static function customer(array $data): Customer
+    public static function customer(array $data, bool $trusted = true): Customer
     {
         $fields = array_intersect_key($data, array_flip(['name', 'email', 'phone', 'address', 'city', 'country']));
         $fields = array_filter($fields, fn ($value) => $value !== null && $value !== '');
@@ -316,7 +322,9 @@ class Orders
         }
 
         if ($existing) {
-            $existing->update($fields);
+            if ($trusted) {
+                $existing->update($fields);
+            }
 
             return $existing;
         }

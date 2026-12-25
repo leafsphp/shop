@@ -195,6 +195,12 @@ class Webhooks
             $data[$key] = is_object($item) && method_exists($item, 'toArray') ? $item->toArray() : $item;
         }
 
+        // the admin hangs the order's timeline on it, staff comments included.
+        // Those are for the team and never leave the store.
+        if ($subject === 'order' && is_array($data['order'] ?? null)) {
+            unset($data['order']['timeline']);
+        }
+
         if (isset($payload[0]) && $subject === 'order' && is_object($payload[0]) && method_exists($payload[0], 'items')) {
             $data['order']['items'] = $payload[0]->items()->get()->toArray();
         }

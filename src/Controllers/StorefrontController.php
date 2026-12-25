@@ -68,14 +68,14 @@ class StorefrontController
      */
     public function status($id)
     {
-        $order = \Leaf\Shop\Models\Order::with(['items', 'shippingUpdates'])->find($id);
+        $order = \Leaf\Shop\Models\Order::find($id);
         $token = (string) request()->get('token', false);
 
         if (!$order || !$order->token || !hash_equals($order->token, $token)) {
             return response()->json(['error' => 'Order not found'], 404);
         }
 
-        return response()->json($order);
+        return response()->json($this->present($order, ['items', 'shippingUpdates']));
     }
 
     public function order()
@@ -97,6 +97,24 @@ class StorefrontController
             return response()->json(['errors' => Orders::$errors], 422);
         }
 
-        return response()->json(['token' => $order->token] + $order->load('items')->toArray(), 201);
+        return response()->json(['token' => $order->token] + $this->present($order, ['items']), 201);
+    }
+
+    /**
+     * What a shopper may see of an order: the order and the relations named
+     * here, read fresh. The customer record is never part of it. Anyone can
+     * place an order with someone else's email, and the record that email
+     * matches holds a phone number, an address and the store's own notes.
+     */
+    protected function present(\Leaf\Shop\Models\Order $order, array $with): array
+    {
+        $data = \Leaf\Shop\Models\Order::with($with)->find($order->id)->toArray();
+
+        // on an order staff took by hand, the note is theirs and not the customer's
+        if (!in_array($order->source, ['storefront', 'payment_link'], true)) {
+            unset($data['notes']);
+        }
+
+        return $data;
     }
 }
