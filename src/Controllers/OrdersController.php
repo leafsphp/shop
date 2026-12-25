@@ -224,7 +224,7 @@ class OrdersController extends Controller
             return $denied;
         }
 
-        if (in_array($order->status, ['completed', 'cancelled'])) {
+        if (!in_array($order->status, ['pending', 'paid'])) {
             return $this->invalid(['status' => "This order is already {$order->status}"]);
         }
 

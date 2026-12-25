@@ -199,8 +199,27 @@ class Orders
     }
 
     /**
-     * Record a payment. Safe to call twice: the callback and the webhook
-     * can both report the same payment.
+     * Change an order's status in one statement, and only while it is still
+     * in one of the $from statuses. Returns false when it has already moved
+     * on, so two requests for the same change (the payment callback and the
+     * webhook, two clicks on Cancel) can never both act on it.
+     */
+    protected static function move(Order $order, array $from, array $changes): bool
+    {
+        $moved = $order->newQueryWithoutScopes()
+            ->whereKey($order->getKey())
+            ->whereIn('status', $from)
+            ->update($changes) > 0;
+
+        $order->refresh();
+
+        return $moved;
+    }
+
+    /**
+     * Record a payment. Safe to call twice, and at the same moment: the
+     * callback and the webhook can both report the same payment, and only
+     * one of them records it.
      */
     public static function paid(Order $order, ?string $reference = null, ?string $method = null, ?float $tendered = null): Order
     {
@@ -208,12 +227,16 @@ class Orders
             return $order;
         }
 
-        $order->update([
+        $paid = static::move($order, ['pending'], [
             'status' => 'paid',
             'payment_reference' => $reference ?: $order->payment_reference,
             'payment_provider' => $method ?: $order->payment_provider,
             'tendered' => $tendered,
         ]);
+
+        if (!$paid) {
+            return $order;
+        }
 
         PaymentLinks::settled($order);
         Invoices::settled($order);
@@ -231,33 +254,47 @@ class Orders
 
     /**
      * The customer has their goods: close the order and take its stock off hand.
-     * Safe to call twice.
+     * Safe to call twice. Only an open order can be completed.
      */
     public static function complete(Order $order): Order
     {
-        if ($order->status === 'completed') {
-            return $order;
+        $completed = $order->getConnection()->transaction(function () use ($order) {
+            if (!static::move($order, ['pending', 'paid'], ['status' => 'completed'])) {
+                return false;
+            }
+
+            Inventory::fulfil($order);
+
+            return true;
+        }, 3);
+
+        if ($completed) {
+            Events::fire('order.completed', $order);
         }
-
-        $order->update(['status' => 'completed']);
-
-        Inventory::fulfil($order);
-
-        Events::fire('order.completed', $order);
 
         return $order;
     }
 
     /**
-     * Cancel an order and put its tracked stock back on the shelf
+     * Cancel an order and put its tracked stock back on the shelf. Safe to
+     * call twice: only an open order is cancelled, so stock that has already
+     * gone back, or already left with the customer, is never returned again.
      */
     public static function cancel(Order $order, string $status = 'cancelled'): Order
     {
-        Inventory::release($order);
+        $cancelled = $order->getConnection()->transaction(function () use ($order, $status) {
+            if (!static::move($order, ['pending', 'paid'], ['status' => $status])) {
+                return false;
+            }
 
-        $order->update(['status' => $status]);
+            Inventory::release($order);
 
-        Events::fire("order.$status", $order);
+            return true;
+        }, 3);
+
+        if ($cancelled) {
+            Events::fire("order.$status", $order);
+        }
 
         return $order;
     }
