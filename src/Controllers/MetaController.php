@@ -16,6 +16,8 @@ class MetaController extends Controller
     public function index()
     {
         $earning = ['paid', 'completed'];
+        $orders = Permissions::can('orders.read');
+        $products = Permissions::can('products.read');
 
         // revenue per day for the last 30 days, with the empty days filled in
         $since = tick()->subtract(29, 'day')->format('YYYY-MM-DD');
@@ -49,26 +51,27 @@ class MetaController extends Controller
             'standalone' => (bool) Core::config('standalone'),
             'store_url' => Core::config('store_url'),
             'can' => Permissions::granted(),
+            // each number needs the permission its page does; null means not yours to see
             'stats' => [
-                'products' => Product::where('status', 'active')->count(),
-                'orders' => Order::count(),
-                'open_orders' => Order::whereIn('status', ['pending', 'paid'])->count(),
-                'customers' => Customer::count(),
+                'products' => $products ? Product::where('status', 'active')->count() : null,
+                'orders' => $orders ? Order::count() : null,
+                'open_orders' => $orders ? Order::whereIn('status', ['pending', 'paid'])->count() : null,
+                'customers' => $orders ? Customer::count() : null,
                 'revenue' => Permissions::can('finance.read') ? (float) Order::whereIn('status', $earning)->sum('total') : null,
-                'sold' => (int) \Leaf\Shop\Models\OrderItem::whereHas(
+                'sold' => $orders ? (int) \Leaf\Shop\Models\OrderItem::whereHas(
                     'order',
                     fn ($query) => $query->whereIn('status', $earning)
-                )->sum('quantity'),
+                )->sum('quantity') : null,
             ],
             'sales' => Permissions::can('finance.read') ? $sales : [],
             'recent_orders' => Permissions::can('orders.read') ? Order::with('customer')->latest()->limit(5)->get() : [],
             'to_process' => Permissions::can('orders.read') ? Order::with('customer')->where('status', 'paid')->oldest()->limit(3)->get() : [],
-            'low_stock' => Product::where('status', 'active')
+            'low_stock' => $products ? Product::where('status', 'active')
                 ->where('track_stock', true)
                 ->where('stock', '<=', 5)
                 ->orderBy('stock')
                 ->limit(3)
-                ->get(),
+                ->get() : [],
         ]);
     }
 }

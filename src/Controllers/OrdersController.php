@@ -228,7 +228,8 @@ class OrdersController extends Controller
             return $this->invalid(['status' => "This order is already {$order->status}"]);
         }
 
-        // cancelling an order that was paid gives the money back
+        // cancelling a paid order means the money has to go back, which is its own
+        // permission. Shoply does not refund it: staff do that with the provider.
         if ($order->status === 'paid' && ($denied = $this->authorize('refunds'))) {
             return $denied;
         }

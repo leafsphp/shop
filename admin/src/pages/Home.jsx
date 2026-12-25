@@ -122,9 +122,9 @@ export default function Home() {
                 <dl className="flex flex-wrap justify-center gap-x-12 gap-y-3">
                     {can('finance.read') && <Stat label="Total sales" value={money(stats.revenue)} />}
                     {can('finance.read') && <Stat label="Last 30 days" value={money(month)} />}
-                    <Stat label="Orders" value={stats.orders} note={`${stats.open_orders} open`} />
-                    <Stat label="Items sold" value={stats.sold} />
-                    <Stat label="Customers" value={stats.customers} />
+                    {can('orders.read') && <Stat label="Orders" value={stats.orders} note={`${stats.open_orders} open`} />}
+                    {can('orders.read') && <Stat label="Items sold" value={stats.sold} />}
+                    {can('orders.read') && <Stat label="Customers" value={stats.customers} />}
                 </dl>
             </div>
 
