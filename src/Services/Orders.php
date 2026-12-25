@@ -82,40 +82,63 @@ class Orders
 
         $total = $subtotal + $delivery['fee'];
 
-        $order = (new Order())->getConnection()->transaction(function () use ($customer, $items, $total, $details, $walkIn, $delivery, $address) {
-            $buyer = $walkIn
-                ? Customer::firstOrCreate(['name' => 'Walk-in customer', 'email' => null, 'phone' => null])
-                : static::customer($customer);
+        // lowest id first, so two orders for the same products never wait on each other
+        usort($items, fn ($a, $b) => $a[0]->id <=> $b[0]->id);
 
-            $order = Order::create([
-                'customer_id' => $buyer->id,
-                'total' => $total,
-                'currency' => Core::config('currency'),
-                'address' => $delivery['address'] ?? $address,
-                'notes' => $details['notes'] ?? null,
-                'source' => $details['source'] ?? 'storefront',
-                'payment_link_id' => $details['payment_link_id'] ?? null,
-                'status' => $details['status'] ?? 'pending',
-                'token' => bin2hex(random_bytes(16)),
-                'return_url' => $details['return_url'] ?? null,
-                'fulfilment' => $delivery['fulfilment'],
-                'delivery_fee' => $delivery['fee'],
-                'delivery_zone' => $delivery['zone'],
-            ]);
+        try {
+            $order = (new Order())->getConnection()->transaction(function () use ($customer, $items, $total, $details, $walkIn, $delivery, $address) {
+                $source = $details['source'] ?? 'storefront';
 
-            foreach ($items as [$product, $quantity, $price]) {
-                $order->items()->create([
-                    'product_id' => $product->id,
-                    'name' => $product->name,
-                    'quantity' => $quantity,
-                    'amount' => $price,
+                // stock comes first, and only while there is enough of it. The
+                // check above can be out of date by now: another order may have
+                // taken the last one. This is the check that counts.
+                foreach ($items as [$product, $quantity]) {
+                    if (!Inventory::take($product, $quantity, $source)) {
+                        throw new OutOfStock($product, $quantity);
+                    }
+                }
+
+                $buyer = $walkIn
+                    ? Customer::firstOrCreate(['name' => 'Walk-in customer', 'email' => null, 'phone' => null])
+                    : static::customer($customer);
+
+                $order = Order::create([
+                    'customer_id' => $buyer->id,
+                    'total' => $total,
+                    'currency' => Core::config('currency'),
+                    'address' => $delivery['address'] ?? $address,
+                    'notes' => $details['notes'] ?? null,
+                    'source' => $source,
+                    'payment_link_id' => $details['payment_link_id'] ?? null,
+                    'status' => $details['status'] ?? 'pending',
+                    'token' => bin2hex(random_bytes(16)),
+                    'return_url' => $details['return_url'] ?? null,
+                    'fulfilment' => $delivery['fulfilment'],
+                    'delivery_fee' => $delivery['fee'],
+                    'delivery_zone' => $delivery['zone'],
                 ]);
 
-                Inventory::reserve($product, $quantity, $order);
-            }
+                foreach ($items as [$product, $quantity, $price]) {
+                    $order->items()->create([
+                        'product_id' => $product->id,
+                        'name' => $product->name,
+                        'quantity' => $quantity,
+                        'amount' => $price,
+                    ]);
 
-            return $order;
-        });
+                    Inventory::reserved($product, $quantity, $order);
+                }
+
+                return $order;
+            }, 3);
+        } catch (OutOfStock $e) {
+            // the transaction rolled back, so nothing was taken for this order
+            $left = max(0, (int) $e->product->fresh()?->stock);
+
+            static::$errors['items'] = "Only $left of {$e->product->name} left";
+
+            return null;
+        }
 
         Events::fire('order.created', $order);
 

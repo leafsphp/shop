@@ -95,8 +95,15 @@ class InventoryController extends Controller
             $product,
             $quantity > 0 ? 'manual_restock' : 'manual_correction',
             ['available' => $quantity],
-            ['note' => $reason]
+            ['note' => $reason, 'floor' => true]
         );
+
+        // someone sold some between the check above and the change
+        if (!$row) {
+            $product->refresh();
+
+            return $this->invalid(['quantity' => "Only {$product->stock} available, so you cannot remove " . abs($quantity)]);
+        }
 
         return response()->json(['adjustment' => $row, 'product' => $product], 201);
     }
