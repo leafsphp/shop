@@ -16,7 +16,7 @@ class InventoryController extends Controller
      */
     public function index()
     {
-        if ($denied = $this->authorize('products.read', 'inventory.adjust')) {
+        if ($denied = $this->authorize('inventory.history')) {
             return $denied;
         }
 
@@ -34,7 +34,7 @@ class InventoryController extends Controller
      */
     public function history($id)
     {
-        if ($denied = $this->authorize('products.read', 'inventory.adjust')) {
+        if ($denied = $this->authorize('inventory.history')) {
             return $denied;
         }
 

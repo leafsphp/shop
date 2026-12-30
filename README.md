@@ -106,6 +106,7 @@ A role is a set of permissions:
 | `products.read` | see products and categories |
 | `products.write` | create, edit, archive and import products |
 | `inventory.adjust` | change stock levels |
+| `inventory.history` | see the stock history: every change to stock, with who made it and why |
 | `orders.read` | see orders, customers and payment links |
 | `orders.write` | create orders, take payment, ship and complete them |
 | `pos.sell` | use the point of sale |
@@ -121,6 +122,7 @@ Shoply creates five roles for you: owner (everything, cannot be edited), manager
 - A store with no staff yet treats everyone the guard lets in as an owner, so nothing breaks when you upgrade. Add yourself as an owner first, then the rest of your team. After that, a signed-in person who is not on the team is refused.
 - Routes check permissions on the server and answer 403 when the role does not allow the request. The admin also hides buttons and pages the role cannot use.
 - Someone with `inventory.adjust` but not `products.write` can change a product's stock and nothing else.
+- Only the owner has `inventory.history` to begin with, so an owner can check what staff did to the stock without staff reading the same record. Tick it on any role that should see it too.
 - The store always keeps at least one owner. A role that still has people on it cannot be deleted.
 - `settings` covers delivery areas. `webhooks` is reserved for a webhook screen, which does not exist in the admin yet.
 - From your own code: `\Leaf\Shop\Permissions::can('refunds')`.
@@ -367,7 +369,7 @@ use Leaf\Shop\Services\Inventory;
 Inventory::record($product, 'manual_restock', ['available' => 10], ['note' => 'Supplier delivery']);
 ```
 
-On a product page, **Adjust** takes a change (use a minus to remove stock) and a reason, and needs `inventory.adjust`. The product's own history sits underneath. **Products > Inventory** shows every adjustment with filters for product, type, person and date.
+On a product page, **Adjust** takes a change (use a minus to remove stock) and a reason, and needs `inventory.adjust`. The product's own history sits underneath. **Products > Inventory** shows every adjustment with filters for product, type, person and date. Both need `inventory.history`, which only the owner has until you give it to a role. Someone without it can still adjust stock, and their change is still recorded.
 
 - `GET /shop/api/inventory` with `product_id`, `activity`, `user`, `from`, `to` and `page`
 - `GET /shop/api/products/{id}/inventory`

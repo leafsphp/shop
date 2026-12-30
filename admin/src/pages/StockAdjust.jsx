@@ -5,12 +5,32 @@ import { Button, Card, Field, Input, Loading, Modal } from '../ui';
 import InventoryLedger from './InventoryLedger';
 
 /**
+ * The product's own stock history. Only for people allowed to see it, so it
+ * is its own component: nothing is asked of the server for anyone else.
+ */
+function StockHistory({ product }) {
+    const { data, loading } = useLoad(`/products/${product.id}/inventory`);
+
+    return (
+        <Card title="Stock history" flush>
+            {loading || !data ? (
+                <Loading />
+            ) : data.adjustments.length === 0 ? (
+                <p className="p-4 text-subtle">No stock changes yet.</p>
+            ) : (
+                <InventoryLedger rows={data.adjustments} activities={data.activities} />
+            )}
+        </Card>
+    );
+}
+
+/**
  * Stock on a saved product: the numbers, a way to change them with a reason,
  * and the product's own history.
  */
 export default function StockAdjust({ product, onChange }) {
     const { can, notify, refresh } = useStore();
-    const { data, loading, reload } = useLoad(`/products/${product.id}/inventory`);
+    const [changes, setChanges] = useState(0);
     const [open, setOpen] = useState(false);
     const [quantity, setQuantity] = useState('');
     const [reason, setReason] = useState('');
@@ -30,7 +50,7 @@ export default function StockAdjust({ product, onChange }) {
             setReason('');
             onChange?.(saved.product);
             refresh?.();
-            reload();
+            setChanges((count) => count + 1);
         } catch (error) {
             setErrors(error.errors ?? {});
             notify(error.message, 'error');
@@ -57,15 +77,7 @@ export default function StockAdjust({ product, onChange }) {
                 </dl>
             </Card>
 
-            <Card title="Stock history" flush>
-                {loading || !data ? (
-                    <Loading />
-                ) : data.adjustments.length === 0 ? (
-                    <p className="p-4 text-subtle">No stock changes yet.</p>
-                ) : (
-                    <InventoryLedger rows={data.adjustments} activities={data.activities} />
-                )}
-            </Card>
+            {can('inventory.history') && <StockHistory key={changes} product={product} />}
 
             {open && (
                 <Modal

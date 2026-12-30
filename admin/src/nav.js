@@ -20,7 +20,7 @@ export const links = [
         label: 'Products',
         icon: Tag,
         needs: ['products.read'],
-        children: [{ to: '/inventory', label: 'Inventory', needs: ['products.read', 'inventory.adjust'] }],
+        children: [{ to: '/inventory', label: 'Inventory', needs: ['inventory.history'] }],
     },
     { to: '/customers', label: 'Customers', icon: User, needs: ['orders.read'] },
 ];
