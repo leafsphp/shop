@@ -4,7 +4,7 @@ namespace Leaf\Shop;
 
 class Core
 {
-    public const VERSION = '0.5.3';
+    public const VERSION = '0.5.4';
 
     protected static ?array $config = null;
 
@@ -123,6 +123,8 @@ class Core
 
             // import
             app()->post('/api/import/shopify', $route('ImportController@shopify'));
+            app()->post('/api/import/shopify/customers', $route('ImportController@customers'));
+            app()->get('/api/export/shopify', $route('ImportController@export'));
 
             // invoices
             app()->get('/api/invoices', $route('InvoicesController@index'));

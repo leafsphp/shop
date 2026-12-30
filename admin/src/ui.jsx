@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Calendar, ChevronLeft, ChevronsUpDown, Search, X } from 'lucide-react';
+import { Calendar, Check, ChevronLeft, ChevronsUpDown, Minus, Search, X } from 'lucide-react';
 import { sectionIcon, sectionName } from './nav';
 import { Link, usePath } from './router';
 
@@ -401,6 +401,35 @@ export const Th = ({ children, className }) => (
         {children}
     </th>
 );
+
+/**
+ * A tick box for picking rows. `mixed` is the header's state when only some
+ * rows are picked.
+ */
+export function RowCheck({ checked, mixed = false, onChange, label }) {
+    const on = checked || mixed;
+
+    return (
+        <label className="relative flex size-8 cursor-pointer items-center justify-center" onClick={(event) => event.stopPropagation()}>
+            <input
+                type="checkbox"
+                checked={checked}
+                aria-checked={mixed ? 'mixed' : checked}
+                aria-label={label}
+                onChange={(event) => onChange(event.target.checked)}
+                className="peer absolute inset-0 cursor-pointer opacity-0"
+            />
+            <span
+                className={cx(
+                    'flex size-[18px] items-center justify-center rounded-md border text-white peer-focus-visible:shadow-[0_0_0_2px_var(--color-ink)]',
+                    on ? 'border-ink bg-ink' : 'border-black/30 bg-white',
+                )}
+            >
+                {mixed ? <Minus size={13} strokeWidth={3} /> : checked ? <Check size={13} strokeWidth={3} /> : null}
+            </span>
+        </label>
+    );
+}
 
 export const Td = ({ children, className }) => <td className={cx('whitespace-nowrap px-3 py-2.5 first:pl-4 last:pr-4', className)}>{children}</td>;
 
