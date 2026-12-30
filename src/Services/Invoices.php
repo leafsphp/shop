@@ -36,6 +36,15 @@ class Invoices
             $lines[] = ['name' => $item->name, 'quantity' => (int) $item->quantity, 'amount' => (float) $item->amount];
         }
 
+        // the total includes delivery, so the lines have to as well
+        if ((float) $order->delivery_fee > 0) {
+            $lines[] = [
+                'name' => 'Delivery' . ($order->delivery_zone ? " ({$order->delivery_zone})" : ''),
+                'quantity' => 1,
+                'amount' => (float) $order->delivery_fee,
+            ];
+        }
+
         $paid = in_array($order->status, ['paid', 'completed'], true);
 
         return static::create([

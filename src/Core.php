@@ -4,7 +4,7 @@ namespace Leaf\Shop;
 
 class Core
 {
-    public const VERSION = '0.5.2';
+    public const VERSION = '0.5.3';
 
     protected static ?array $config = null;
 

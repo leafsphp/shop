@@ -20,6 +20,7 @@ class Permissions
         'products.read' => 'See products and categories',
         'products.write' => 'Create, edit, archive and import products',
         'inventory.adjust' => 'Change stock levels',
+        'inventory.history' => 'See the stock history: every change and who made it',
         'orders.read' => 'See orders, customers and payment links',
         'orders.write' => 'Create orders, take payment, ship and complete them',
         'pos.sell' => 'Use the point of sale',

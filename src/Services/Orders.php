@@ -82,40 +82,64 @@ class Orders
 
         $total = $subtotal + $delivery['fee'];
 
-        $order = (new Order())->getConnection()->transaction(function () use ($customer, $items, $total, $details, $walkIn, $delivery, $address) {
-            $buyer = $walkIn
-                ? Customer::firstOrCreate(['name' => 'Walk-in customer', 'email' => null, 'phone' => null])
-                : static::customer($customer);
+        // lowest id first, so two orders for the same products never wait on each other
+        usort($items, fn ($a, $b) => $a[0]->id <=> $b[0]->id);
 
-            $order = Order::create([
-                'customer_id' => $buyer->id,
-                'total' => $total,
-                'currency' => Core::config('currency'),
-                'address' => $delivery['address'] ?? $address,
-                'notes' => $details['notes'] ?? null,
-                'source' => $details['source'] ?? 'storefront',
-                'payment_link_id' => $details['payment_link_id'] ?? null,
-                'status' => $details['status'] ?? 'pending',
-                'token' => bin2hex(random_bytes(16)),
-                'return_url' => $details['return_url'] ?? null,
-                'fulfilment' => $delivery['fulfilment'],
-                'delivery_fee' => $delivery['fee'],
-                'delivery_zone' => $delivery['zone'],
-            ]);
+        try {
+            $order = (new Order())->getConnection()->transaction(function () use ($customer, $items, $total, $details, $walkIn, $delivery, $address) {
+                $source = $details['source'] ?? 'storefront';
 
-            foreach ($items as [$product, $quantity, $price]) {
-                $order->items()->create([
-                    'product_id' => $product->id,
-                    'name' => $product->name,
-                    'quantity' => $quantity,
-                    'amount' => $price,
+                // stock comes first, and only while there is enough of it. The
+                // check above can be out of date by now: another order may have
+                // taken the last one. This is the check that counts.
+                foreach ($items as [$product, $quantity]) {
+                    if (!Inventory::take($product, $quantity, $source)) {
+                        throw new OutOfStock($product, $quantity);
+                    }
+                }
+
+                // only staff, in the admin or at the till, may change a customer's record
+                $buyer = $walkIn
+                    ? Customer::firstOrCreate(['name' => 'Walk-in customer', 'email' => null, 'phone' => null])
+                    : static::customer($customer, in_array($source, ['admin', 'pos'], true));
+
+                $order = Order::create([
+                    'customer_id' => $buyer->id,
+                    'total' => $total,
+                    'currency' => Core::config('currency'),
+                    'address' => $delivery['address'] ?? $address,
+                    'notes' => $details['notes'] ?? null,
+                    'source' => $source,
+                    'payment_link_id' => $details['payment_link_id'] ?? null,
+                    'status' => $details['status'] ?? 'pending',
+                    'token' => bin2hex(random_bytes(16)),
+                    'return_url' => $details['return_url'] ?? null,
+                    'fulfilment' => $delivery['fulfilment'],
+                    'delivery_fee' => $delivery['fee'],
+                    'delivery_zone' => $delivery['zone'],
                 ]);
 
-                Inventory::reserve($product, $quantity, $order);
-            }
+                foreach ($items as [$product, $quantity, $price]) {
+                    $order->items()->create([
+                        'product_id' => $product->id,
+                        'name' => $product->name,
+                        'quantity' => $quantity,
+                        'amount' => $price,
+                    ]);
 
-            return $order;
-        });
+                    Inventory::reserved($product, $quantity, $order);
+                }
+
+                return $order;
+            }, 3);
+        } catch (OutOfStock $e) {
+            // the transaction rolled back, so nothing was taken for this order
+            $left = max(0, (int) $e->product->fresh()?->stock);
+
+            static::$errors['items'] = "Only $left of {$e->product->name} left";
+
+            return null;
+        }
 
         Events::fire('order.created', $order);
 
@@ -176,8 +200,34 @@ class Orders
     }
 
     /**
-     * Record a payment. Safe to call twice: the callback and the webhook
-     * can both report the same payment.
+     * Change an order's status in one statement, and only while it is still
+     * in one of the $from statuses. Returns false when it has already moved
+     * on, so two requests for the same change (the payment callback and the
+     * webhook, two clicks on Cancel) can never both act on it.
+     */
+    protected static function move(Order $order, array $from, array $changes): bool
+    {
+        $moved = $order->newQueryWithoutScopes()
+            ->whereKey($order->getKey())
+            ->whereIn('status', $from)
+            ->update($changes) > 0;
+
+        // the columns only. refresh() would also reload every relation on the
+        // order, and the admin hangs its timeline there, which is not one the
+        // database can load
+        $fresh = $order->newQueryWithoutScopes()->find($order->getKey());
+
+        if ($fresh) {
+            $order->setRawAttributes($fresh->getAttributes(), true);
+        }
+
+        return $moved;
+    }
+
+    /**
+     * Record a payment. Safe to call twice, and at the same moment: the
+     * callback and the webhook can both report the same payment, and only
+     * one of them records it.
      */
     public static function paid(Order $order, ?string $reference = null, ?string $method = null, ?float $tendered = null): Order
     {
@@ -185,12 +235,16 @@ class Orders
             return $order;
         }
 
-        $order->update([
+        $paid = static::move($order, ['pending'], [
             'status' => 'paid',
             'payment_reference' => $reference ?: $order->payment_reference,
             'payment_provider' => $method ?: $order->payment_provider,
             'tendered' => $tendered,
         ]);
+
+        if (!$paid) {
+            return $order;
+        }
 
         PaymentLinks::settled($order);
         Invoices::settled($order);
@@ -208,41 +262,60 @@ class Orders
 
     /**
      * The customer has their goods: close the order and take its stock off hand.
-     * Safe to call twice.
+     * Safe to call twice. Only an open order can be completed.
      */
     public static function complete(Order $order): Order
     {
-        if ($order->status === 'completed') {
-            return $order;
+        $completed = $order->getConnection()->transaction(function () use ($order) {
+            if (!static::move($order, ['pending', 'paid'], ['status' => 'completed'])) {
+                return false;
+            }
+
+            Inventory::fulfil($order);
+
+            return true;
+        }, 3);
+
+        if ($completed) {
+            Events::fire('order.completed', $order);
         }
-
-        $order->update(['status' => 'completed']);
-
-        Inventory::fulfil($order);
-
-        Events::fire('order.completed', $order);
 
         return $order;
     }
 
     /**
-     * Cancel an order and put its tracked stock back on the shelf
+     * Cancel an order and put its tracked stock back on the shelf. Safe to
+     * call twice: only an open order is cancelled, so stock that has already
+     * gone back, or already left with the customer, is never returned again.
      */
     public static function cancel(Order $order, string $status = 'cancelled'): Order
     {
-        Inventory::release($order);
+        $cancelled = $order->getConnection()->transaction(function () use ($order, $status) {
+            if (!static::move($order, ['pending', 'paid'], ['status' => $status])) {
+                return false;
+            }
 
-        $order->update(['status' => $status]);
+            Inventory::release($order);
 
-        Events::fire("order.$status", $order);
+            return true;
+        }, 3);
+
+        if ($cancelled) {
+            Events::fire("order.$status", $order);
+        }
 
         return $order;
     }
 
     /**
-     * Reuse the customer with the same email or phone, or add a new one
+     * Reuse the customer with the same email or phone, or add a new one.
+     *
+     * Staff can correct the record they find. A shopper cannot: anyone can
+     * type someone else's email at checkout, so a public order is filed under
+     * the record it matches and never changes it. Where the order is going is
+     * kept on the order itself.
      */
-    public static function customer(array $data): Customer
+    public static function customer(array $data, bool $trusted = true): Customer
     {
         $fields = array_intersect_key($data, array_flip(['name', 'email', 'phone', 'address', 'city', 'country']));
         $fields = array_filter($fields, fn ($value) => $value !== null && $value !== '');
@@ -256,7 +329,9 @@ class Orders
         }
 
         if ($existing) {
-            $existing->update($fields);
+            if ($trusted) {
+                $existing->update($fields);
+            }
 
             return $existing;
         }

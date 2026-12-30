@@ -33,6 +33,9 @@ class Inventory
      * Move stock and write the ledger row. `available` and `committed` are
      * the changes; on hand follows from them unless `on_hand` is given.
      * Products that do not track stock are left alone.
+     *
+     * Pass `floor` in $meta to refuse a change that would take available
+     * below zero. Nothing is written and null comes back.
      */
     public static function record(Product $product, string $activity, array $change, array $meta = []): ?InventoryAdjustment
     {
@@ -48,15 +51,56 @@ class Inventory
             return null;
         }
 
-        // the database does the sum, so two sales landing at the same moment
-        // both count instead of one overwriting the other
+        if (!static::move($product, $available, $committed, !empty($meta['floor']))) {
+            return null;
+        }
+
+        return static::log($product, $activity, [$available, $committed, $onHand], $meta);
+    }
+
+    /**
+     * Change the counts in one statement. The database does the sum, so two
+     * sales landing at the same moment both count instead of one overwriting
+     * the other.
+     *
+     * With $floor, a change that would take available below zero changes
+     * nothing and returns false. The check and the change are one statement,
+     * so two buyers can never both take the last one.
+     */
+    protected static function move(Product $product, int $available, int $committed, bool $floor = false): bool
+    {
+        $query = $product->newQueryWithoutScopes()->whereKey($product->getKey());
+        $raw = fn (string $column, int $by) => $query->getQuery()->raw("$column + ($by)");
+
+        $changes = [];
+
         if ($available !== 0) {
-            $product->increment('stock', $available);
+            $changes['stock'] = $raw('stock', $available);
         }
 
         if ($committed !== 0) {
-            $product->increment('committed', $committed);
+            $changes['committed'] = $raw('committed', $committed);
         }
+
+        if (!$changes) {
+            return true;
+        }
+
+        if ($floor && $available < 0) {
+            $query->where('stock', '>=', -$available);
+        }
+
+        return $query->update($changes) > 0;
+    }
+
+    /**
+     * Write the ledger row for a change that has already been made
+     *
+     * @param array $change [available, committed, on hand]
+     */
+    protected static function log(Product $product, string $activity, array $change, array $meta = []): InventoryAdjustment
+    {
+        [$available, $committed, $onHand] = $change;
 
         $product->refresh();
 
@@ -170,22 +214,55 @@ class Inventory
     }
 
     /**
-     * Stock for a new order line. Online orders are committed until they
-     * are fulfilled; POS sales leave the shelf straight away.
+     * Take the stock for a new order line off the shelf. Online orders are
+     * committed until they are fulfilled; POS sales leave straight away.
+     *
+     * Returns false, and takes nothing, when there is not enough left.
+     * The ledger row is written by reserved() once the order exists.
      */
-    public static function reserve(Product $product, int $quantity, Order $order): void
+    public static function take(Product $product, int $quantity, ?string $source = null): bool
     {
+        if (!$product->track_stock) {
+            return true;
+        }
+
+        return static::move($product, -$quantity, $source === 'pos' ? 0 : $quantity, true);
+    }
+
+    /**
+     * Write the ledger row for stock that take() moved for an order
+     */
+    public static function reserved(Product $product, int $quantity, Order $order): void
+    {
+        if (!$product->track_stock) {
+            return;
+        }
+
         $meta = ['reference' => $order->id];
 
         if ($order->source === 'pos') {
-            static::record($product, 'pos_sale', ['available' => -$quantity, 'on_hand' => -$quantity], $meta + ['by' => 'POS']);
+            static::log($product, 'pos_sale', [-$quantity, 0, -$quantity], $meta + ['by' => 'POS']);
 
             return;
         }
 
         $meta['by'] = $order->source === 'storefront' ? 'Online Store' : null;
 
-        static::record($product, 'order_created', ['available' => -$quantity, 'committed' => $quantity], $meta);
+        static::log($product, 'order_created', [-$quantity, $quantity, 0], $meta);
+    }
+
+    /**
+     * Stock for a new order line: take() and reserved() in one go.
+     *
+     * @throws OutOfStock when there is not enough left
+     */
+    public static function reserve(Product $product, int $quantity, Order $order): void
+    {
+        if (!static::take($product, $quantity, $order->source)) {
+            throw new OutOfStock($product, $quantity);
+        }
+
+        static::reserved($product, $quantity, $order);
     }
 
     /**

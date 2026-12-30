@@ -462,6 +462,11 @@ export default function Order({ id }) {
                     }
                 >
                     <p>The items on this order are restocked. This can't be undone.</p>
+                    {order.status === 'paid' && (
+                        <p className="mt-2">
+                            This order was paid. Canceling it does not send the money back: refund the payment yourself, from your payment provider or at the till.
+                        </p>
+                    )}
                 </Modal>
             )}
         </Page>

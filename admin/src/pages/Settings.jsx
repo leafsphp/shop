@@ -6,7 +6,7 @@ import { Card, Page } from '../ui';
 const links = [
     { to: '/settings/team', label: 'Users and permissions', text: 'Manage what your staff can see or do in your store.', icon: ShieldCheck, needs: ['staff.manage'] },
     { to: '/settings/delivery', label: 'Shipping and delivery', text: 'Choose where you deliver and how much you charge for it.', icon: MapPin, needs: ['settings'] },
-    { to: '/inventory', label: 'Inventory history', text: 'Every change to your stock, with who made it and why.', icon: History, needs: ['products.read', 'inventory.adjust'] },
+    { to: '/inventory', label: 'Inventory history', text: 'Every change to your stock, with who made it and why.', icon: History, needs: ['inventory.history'] },
 ];
 
 export default function Settings() {

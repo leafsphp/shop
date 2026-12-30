@@ -54,11 +54,14 @@ class ProductsController extends Controller
             return $this->notFound('Product');
         }
 
-        $orders = Order::with('customer')
-            ->whereHas('items', fn ($query) => $query->where('product_id', $product->id))
-            ->latest()
-            ->limit(10)
-            ->get();
+        // who bought it is order data: seeing products is not enough to see that
+        $orders = Permissions::can('orders.read')
+            ? Order::with('customer')
+                ->whereHas('items', fn ($query) => $query->where('product_id', $product->id))
+                ->latest()
+                ->limit(10)
+                ->get()
+            : [];
 
         return response()->json([
             'product' => $product,

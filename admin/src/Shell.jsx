@@ -343,7 +343,7 @@ export default function Shell({ children }) {
                 )}
 
                 <ul className="mt-auto space-y-0.5 pt-6">
-                    {can('products.read', 'inventory.adjust', 'staff.manage', 'settings') && entry(settings)}
+                    {can('inventory.history', 'staff.manage', 'settings') && entry(settings)}
                     <li className="flex h-9 items-center gap-2.5 pl-1.5 pr-2.5">
                         <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-white/[0.14] text-[10px] font-bold text-white">
                             {initials(meta?.name)}

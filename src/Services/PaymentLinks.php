@@ -69,7 +69,7 @@ class PaymentLinks
 
         $order = (new Order())->getConnection()->transaction(function () use ($link, $customer, $details) {
             $order = Order::create([
-                'customer_id' => Orders::customer($customer)->id,
+                'customer_id' => Orders::customer($customer, false)->id,
                 'total' => $link->price(),
                 'currency' => $link->currency ?: Core::config('currency'),
                 'source' => $details['source'],

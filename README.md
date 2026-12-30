@@ -106,10 +106,11 @@ A role is a set of permissions:
 | `products.read` | see products and categories |
 | `products.write` | create, edit, archive and import products |
 | `inventory.adjust` | change stock levels |
+| `inventory.history` | see the stock history: every change to stock, with who made it and why |
 | `orders.read` | see orders, customers and payment links |
 | `orders.write` | create orders, take payment, ship and complete them |
 | `pos.sell` | use the point of sale |
-| `refunds` | cancel an order that was already paid |
+| `refunds` | cancel an order that was already paid. Shoply restocks it and tells the customer; the money is refunded by hand, from your payment provider |
 | `finance.read` | see invoices and revenue |
 | `settings` | change store settings |
 | `staff.manage` | manage staff and roles |
@@ -121,8 +122,9 @@ Shoply creates five roles for you: owner (everything, cannot be edited), manager
 - A store with no staff yet treats everyone the guard lets in as an owner, so nothing breaks when you upgrade. Add yourself as an owner first, then the rest of your team. After that, a signed-in person who is not on the team is refused.
 - Routes check permissions on the server and answer 403 when the role does not allow the request. The admin also hides buttons and pages the role cannot use.
 - Someone with `inventory.adjust` but not `products.write` can change a product's stock and nothing else.
+- Only the owner has `inventory.history` to begin with, so an owner can check what staff did to the stock without staff reading the same record. Tick it on any role that should see it too.
 - The store always keeps at least one owner. A role that still has people on it cannot be deleted.
-- `settings` and `webhooks` are reserved for the settings and webhook screens, which do not exist in the admin yet.
+- `settings` covers delivery areas. `webhooks` is reserved for a webhook screen, which does not exist in the admin yet.
 - From your own code: `\Leaf\Shop\Permissions::can('refunds')`.
 
 ## Settings
@@ -166,7 +168,7 @@ Every product can carry a `sku` and a `barcode`. Both are optional and unique: s
 
 A payment link is a page you can share by message or print on a card, for a deposit, a custom job or a single product. Make one under Payment links in the admin, choose a fixed amount or a product (with a quantity), and copy the link. The customer opens `/shop/pay/{token}`, enters a name and email, and is sent to the payment page of your billing provider. Paying records an ordinary order with `source` set to `payment_link`, so stock, webhooks and the Orders screen all treat it like any other sale.
 
-- A link can be paused and reopened. A single-use link closes itself after its first payment.
+- A link can be paused and reopened. A single-use link closes itself when its first payment lands. Two people who open it before either has paid can both pay.
 - A product link follows the product's current price. A link for an amount keeps that amount.
 - Links need `leafs/billing` and a provider, the same as checkout. Without them the page says online payment is not set up.
 - `POST /shop/storefront/links/pay` is the public call behind the page and is exempt from CSRF checks, like the payment webhook.
@@ -232,7 +234,7 @@ await fetch('/shop/storefront/checkout', {
 - `method` is `delivery` or `pickup`. Leave `delivery` out and the order works as it always has.
 - With no delivery zones set up, delivery is free and needs only an address. Once there are zones, a delivery has to name one.
 - A paid order closes itself when its delivery is marked delivered. Counter sales close as soon as they are paid, since the customer already has the goods.
-- On an order, Add update records where it is: preparing, ready for pickup, out for delivery, delivered or failed. Add the rider's name and phone and the customer sees them.
+- On an order, Add delivery update records where it is: preparing, ready for pickup, out for delivery, delivered or failed. Add the rider's name and phone and the customer sees them.
 - Every update is emailed and texted to the customer (see below), and shown on a page they can follow at `/shop/track/{token}`. Copy tracking link on the order gives you the link.
 - Updates fire `order.shipped`, and `order.delivered` when the status is delivered. Both carry the order and the update.
 - From your own code: `POST /shop/api/orders/{id}/shipping` with `status`, `message`, `courier_name`, `courier_phone`, `carrier`, `tracking_id` and `estimated_delivery_date`.
@@ -336,13 +338,13 @@ An invoice is a snapshot. The lines and total are copied when it is issued, so c
 
 ## Importing from Shopify
 
-In Shopify, open Products, choose Export, and download the products CSV. In the Shoply admin, open Products, press Import from Shopify, choose the file and press Preview to see what will happen, then Import.
+In Shopify, open Products, choose Export, and download the products CSV. In the Shoply admin, open Products, press Import, choose the file and press Preview to see what will happen, then Import.
 
 Shoply reads title, description (HTML turned into text), type as category, SKU, barcode, price, inventory quantity (when Shopify tracked it), shipping flag, images (by URL) and status. Draft and archived products come in archived.
 
 - Shoply has no product variants yet. Shopify writes one row per variant, so only the first variant of each product is imported, and the report says how many extra variants were skipped.
 - Images are kept as the URLs Shopify gave, they are not downloaded. Keep the Shopify files available until you re-upload them.
-- Running the same file again is safe. A row updates the product with the same SKU, or the same name when it has no SKU, instead of creating a copy.
+- Running the same file again makes no copies. A row updates the product with the same SKU, or the same name when it has no SKU. That update overwrites the name, price, status and stock you have in Shoply with what the file says.
 - If a SKU or barcode already belongs to a different product, the product is imported with that field left empty and the report says so.
 - From your own code: `POST /shop/api/import/shopify` with a `file` upload, and `dry_run=1` to preview.
 
@@ -367,7 +369,7 @@ use Leaf\Shop\Services\Inventory;
 Inventory::record($product, 'manual_restock', ['available' => 10], ['note' => 'Supplier delivery']);
 ```
 
-On a product page, **Adjust** takes a change (use a minus to remove stock) and a reason, and needs `inventory.adjust`. The product's own history sits underneath. **Products > Inventory** shows every adjustment with filters for product, type, person and date.
+On a product page, **Adjust** takes a change (use a minus to remove stock) and a reason, and needs `inventory.adjust`. The product's own history sits underneath. **Products > Inventory** shows every adjustment with filters for product, type, person and date. Both need `inventory.history`, which only the owner has until you give it to a role. Someone without it can still adjust stock, and their change is still recorded.
 
 - `GET /shop/api/inventory` with `product_id`, `activity`, `user`, `from`, `to` and `page`
 - `GET /shop/api/products/{id}/inventory`
