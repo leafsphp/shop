@@ -212,7 +212,14 @@ class Orders
             ->whereIn('status', $from)
             ->update($changes) > 0;
 
-        $order->refresh();
+        // the columns only. refresh() would also reload every relation on the
+        // order, and the admin hangs its timeline there, which is not one the
+        // database can load
+        $fresh = $order->newQueryWithoutScopes()->find($order->getKey());
+
+        if ($fresh) {
+            $order->setRawAttributes($fresh->getAttributes(), true);
+        }
 
         return $moved;
     }
