@@ -338,15 +338,46 @@ An invoice is a snapshot. The lines and total are copied when it is issued, so c
 
 ## Importing from Shopify
 
-In Shopify, open Products, choose Export, and download the products CSV. In the Shoply admin, open Products, press Import, choose the file and press Preview to see what will happen, then Import.
+Products and customers both come across from the CSV files Shopify exports. Each import has a Preview that shows what will happen before anything is saved.
+
+### Products
+
+In Shopify, open Products, choose Export, and download the products CSV. In the Shoply admin, open Products, press Import, choose the file and press Preview, then Import.
 
 Shoply reads title, description (HTML turned into text), type as category, SKU, barcode, price, inventory quantity (when Shopify tracked it), shipping flag, images (by URL) and status. Draft and archived products come in archived.
 
+- Shopify renamed the columns in this file: "Handle" is now "URL handle", "Variant Price" is "Price", "Variant SKU" is "SKU" and so on. Shoply reads both the new names and the old ones.
 - Shoply has no product variants yet. Shopify writes one row per variant, so only the first variant of each product is imported, and the report says how many extra variants were skipped.
+- When Shopify lists several barcodes for a product, the first one is kept.
 - Images are kept as the URLs Shopify gave, they are not downloaded. Keep the Shopify files available until you re-upload them.
 - Running the same file again makes no copies. A row updates the product with the same SKU, or the same name when it has no SKU. That update overwrites the name, price, status and stock you have in Shoply with what the file says.
 - If a SKU or barcode already belongs to a different product, the product is imported with that field left empty and the report says so.
 - From your own code: `POST /shop/api/import/shopify` with a `file` upload, and `dry_run=1` to preview.
+
+### Customers
+
+In Shopify, open Customers, choose Export, and download the customers CSV. In the Shoply admin, open Customers and press Import. It needs `orders.write`.
+
+Shoply reads first and last name, email, phone, the default address, city, country code and note.
+
+- A row needs an email or a phone number, because that is how a customer is recognised. Rows with neither are skipped and listed in the report.
+- Running the same file again makes no copies. A row updates the customer with the same email, or the same phone number when it has no email.
+- A value in the file replaces the one in Shoply. An empty cell leaves what Shoply has alone.
+- Marketing consent, tags, total spent and total orders are not imported. Past orders stay in Shopify.
+- From your own code: `POST /shop/api/import/shopify/customers` with a `file` upload, and `dry_run=1` to preview.
+
+## Exporting products
+
+On the Products page, Export downloads every product as a CSV in Shopify's product format. Tick some products first and the Export in the bar above the list downloads only those. The file opens in a spreadsheet, imports into Shopify, and imports back into Shoply or another Shoply store.
+
+- Each product is written as a single variant, with its name, description, categories (as Type), status, SKU, barcode, price, stock and pictures.
+- Pictures are written as full URLs, so the store has to be reachable from the internet for another system to fetch them.
+- Quantity prices and stock history are not in the file.
+- From your own code: `GET /shop/api/export/shopify`, with `ids=1,2,3` for only those products. It needs `products.read`.
+
+## Selecting several products
+
+Tick the box beside products on the Products page to act on them together: print their labels, export them, archive them or set them as active. The box in the header ticks everything in the current view.
 
 ## Inventory history
 

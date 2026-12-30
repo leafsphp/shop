@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Search, User } from "lucide-react";
 import { navigate } from "../router";
 import { useLoad, useStore } from "../store";
-import { Card, Empty, Loading, Page, Table, Td, Th, Toolbar } from "../ui";
+import { Button, Card, Empty, Loading, Page, Table, Td, Th, Toolbar } from "../ui";
 
 export default function Customers() {
-  const { money } = useStore();
+  const { money, can } = useStore();
   const { data: customers, loading } = useLoad("/customers");
   const [search, setSearch] = useState("");
   const needle = search.trim().toLowerCase();
@@ -19,7 +19,10 @@ export default function Customers() {
   );
 
   return (
-    <Page title="Customers">
+    <Page
+      title="Customers"
+      actions={can("orders.write") && <Button to="/customers/import">Import</Button>}
+    >
       <Card bare>
         {loading ? (
           <Loading />

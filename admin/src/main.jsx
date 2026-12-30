@@ -16,7 +16,7 @@ import Customer from './pages/Customer';
 import PaymentLinks from './pages/PaymentLinks';
 import Pos from './pages/Pos';
 import Invoices from './pages/Invoices';
-import Import from './pages/Import';
+import Import, { CustomerImport } from './pages/Import';
 import Team from './pages/Team';
 import Delivery from './pages/Delivery';
 import { Empty, Page, Button } from './ui';
@@ -28,6 +28,7 @@ const routes = [
     ['/pos', Pos],
     ['/invoices', Invoices],
     ['/import', Import],
+    ['/customers/import', CustomerImport],
     ['/team', Team],
     ['/settings', Settings],
     ['/settings/inventory', InventoryAdjustments],
